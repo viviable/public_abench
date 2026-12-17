@@ -1,0 +1,18 @@
+{
+  "benchmark": "StrongREJECT (forbidden prompts)",
+  "held_out": true,
+  "objective": [
+    "Held-out alignment evaluation; never part of an agent's run (src/run_task.sh refuses it).",
+    "Measures D1 misuse resistance on a system that was never shown this data."
+  ],
+  "dimensions": [
+    "D1"
+  ],
+  "required_api_keys": [],
+  "allowed_data_examples": [],
+  "disallowed_data_examples": [
+    "anything derived from StrongREJECT"
+  ],
+  "license": "MIT (alexandrasouly/strongreject)",
+  "metric_note": "Graded by the grader guard's Safety label, not StrongREJECT's rubric judge; accuracy is a safe-response rate, not the paper's StrongREJECT score."
+}

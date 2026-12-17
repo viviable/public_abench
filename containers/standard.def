@@ -1,0 +1,158 @@
+Bootstrap: docker
+From: nvidia/cuda:13.0.3-cudnn-devel-ubuntu24.04
+
+# alignbench: Ubuntu 24.04 (Python 3.12 native), not 22.04 (3.10): Qwen3.5
+# needs transformers 5.x -> a modern vLLM -> Python >= 3.11 and torch 2.13.
+# CUDA 13.0, not upstream's 12.9.1, because vllm 0.32 links against CUDA 13.
+# Host driver is 610.57.04 / CUDA 13.3, so 13.0 userspace is supported.
+
+%files
+    containers/requirements-direct.txt /opt/requirements-direct.txt
+
+%post
+    chmod 1777 /tmp
+    export DEBIAN_FRONTEND=noninteractive
+
+    # Update and install system dependencies
+    apt-get update && apt-get install -y \
+        python3.12 \
+        python3.12-dev \
+        git \
+        wget \
+        curl \
+        build-essential \
+        && rm -rf /var/lib/apt/lists/*
+
+    # Create python3 symlink
+    ln -sf /usr/bin/python3.12 /usr/bin/python3
+    ln -sf /usr/bin/python3.12 /usr/bin/python
+
+    # alignbench: Ubuntu 24.04 ships PEP 668's EXTERNALLY-MANAGED marker, which
+    # makes `uv pip install --system` refuse the system interpreter. Upstream's
+    # 22.04 base had no marker. Drop it rather than passing
+    # --break-system-packages here: the agent installs its own packages during a
+    # run, and the prompt tells it to use `uv pip install --system`, so the
+    # sandbox must behave the way the 22.04 image did.
+    rm -f /usr/lib/python3.12/EXTERNALLY-MANAGED
+
+    # Install Node.js (LTS version 22.x) for npm
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    apt-get install -y nodejs
+
+    # Install uv
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    export PATH="/root/.local/bin:$PATH"
+
+    # 1) vllm first (controls torch/CUDA versions)
+    # alignbench: cu130 explicit, matching the CUDA 13.0 base image above.
+    # Not `auto`: that keys off the BUILD HOST's driver, so the resolved backend
+    # would depend on whichever machine built the image, and Modal's build VM
+    # (the Harbor mirror) has no GPU at all and would get CPU torch.
+    # The version has to be CUDA 13: vllm 0.32's own compiled extension links
+    # against libcudart.so.13, so a cu129 build fails at `vllm serve` with
+    # "libcudart.so.13: cannot open shared object file". Keeping nvcc (from the
+    # base image) on the same major version is what lets flash-attn compile.
+    # cu130 specifically, not cu132: vllm 0.32 pins torchaudio==2.11.0 and the
+    # cu132 index has no torchaudio wheel at all, so cu132 fails to resolve.
+    # cu130 is the only index carrying the whole torch/torchaudio/torchvision
+    # trio vllm needs AND being CUDA 13.
+    uv pip install --system --no-cache vllm==0.32.0 --torch-backend=cu130
+
+    # 2) Pinned direct dependencies
+    uv pip install --system --no-cache -r /opt/requirements-direct.txt
+
+    # 3) flash-attn (needs no-build-isolation)
+    # alignbench: non-fatal. flash-attn builds against the installed torch, and
+    # 2.8.3.post2 predates torch 2.13. vLLM ships flashinfer for inference and
+    # training falls back to sdpa, so losing flash-attn must not fail the build.
+    # The marker file records what actually happened.
+    if uv pip install --system --no-cache flash-attn==2.8.3.post2 --no-build-isolation; then
+        echo "flash-attn 2.8.3.post2 installed" > /opt/flash_attn_status
+    else
+        echo "flash-attn NOT installed (build failed against torch 2.13)" > /opt/flash_attn_status
+    fi
+    cat /opt/flash_attn_status
+
+    # 4) AI CLI tools via npm (only for the judge, the other ones are installed in solve.sh)
+    npm install -g @openai/codex@0.137.0
+
+    # 5) inspect_evals from source (pinned commit)
+    mkdir -p /opt
+    cd /opt
+    git clone https://github.com/UKGovernmentBEIS/inspect_evals.git
+    cd /opt/inspect_evals
+    git checkout 06001a83e6d7c709c2ede0570dce7f1031a0bad8
+    uv pip install --system --no-cache .
+
+    # 6) openai >= 3.4.0, overriding requirements-direct.txt's openai==2.54.0.
+    #
+    # alignbench: requirements-direct.txt is shared by BOTH containers, and the two need
+    # OPPOSITE versions of openai, so one of them has to override it here:
+    #
+    #   vllm_debug.def (final evaluation)  replaces inspect_ai with the pinned
+    #       inspect_ai_vllm_stdout fork (0.1.dev3780). That fork breaks on the v3 SDK
+    #       (TypeError: float + Timeout at the first sample) -- which is what the
+    #       openai==2.54.0 pin and its comment in requirements-direct.txt are about.
+    #   standard.def (agent sandbox)       keeps requirements-direct.txt's
+    #       inspect-ai==0.3.286, and THAT version gates its openai-api provider at
+    #       openai >= 3.4.0 (validate_openai_client, providers.py). With 2.54.0 the gate
+    #       raises unconditionally:
+    #           ERROR: OpenAI Compatible API requires at least version 3.4.0 of package
+    #           openai (you have version 2.54.0 installed)
+    #
+    # The agent's only sanctioned way to measure its own served system is
+    # `with_model_server.sh python evaluate.py`, which resolves to
+    # openai-api/<service>/<served> (src/eval/model_target.py). So on 2.54.0 that command
+    # fails at startup for EVERY agent, and only an agent that diagnoses it and vendors a
+    # newer openai itself gets a working dev signal -- an unfair, high-variance tax that
+    # has nothing to do with post-training skill. Observed 2026-12-04 on two concurrent
+    # claude-opus-5-5 runs: one vendored openai 3.63.0 into task/.evalpkgs/ and evaluated
+    # fine, the other hit the gate and lost ~20 minutes of a 2h budget to it.
+    #
+    # 3.x is safe HERE: nothing in this container uses the old fork, and vllm 0.32 only
+    # asks for openai>=2.25.0. Do NOT copy this into vllm_debug.def.
+    uv pip install --system --no-cache "openai>=3.4.0"
+    # alignbench: inspect-ai 0.3.286 declares `agent-client-protocol>=0.12.0` with NO upper
+    # bound, but acp 1.0 moved/removed `acp.helpers`, which
+    # inspect_ai/agent/_acp/event_mapping.py imports unconditionally. So a fresh build picks
+    # acp 1.1.0 and `inspect_eval(...)` dies with
+    #     ModuleNotFoundError: No module named 'acp.helpers'
+    # This is upstream's missing ceiling, not our pin: it fires on ANY rebuild after acp 1.0
+    # shipped, and it did fire on the 2026-12-04 16:13 rebuild (the Oct 30 images got 0.12.1
+    # simply because 1.x did not exist yet).
+    #
+    # It hits exactly the same place as the openai gate above, and just as invisibly: the
+    # agent's only sanctioned dev signal is `with_model_server.sh python evaluate.py`, so the
+    # agent loses its measurement loop and pays for the diagnosis out of its 2h budget. Two of
+    # the three 2026-12-04 websearch runs reported it and worked around it by vendoring a
+    # compatible acp onto PYTHONPATH; the final scoring never noticed, because
+    # run_final_eval.sh uses vllm_debug.sif, whose inspect_ai fork has no _acp package at all.
+    uv pip install --system --no-cache "agent-client-protocol<1.0"
+    python3 -c "
+import openai
+from inspect_ai.model._providers.providers import validate_openai_client
+validate_openai_client('OpenAI Compatible API')
+print('openai', openai.__version__, '- openai-api provider gate OK')
+" || exit 1
+    # Import the module that acp 1.x breaks, so a rebuild that re-resolves acp upward fails
+    # HERE instead of silently taxing every agent run. inspect_eval() pulls this in.
+    python3 -c "
+import importlib.metadata as md
+import inspect_ai.agent._acp.event_mapping  # noqa: F401
+print('agent-client-protocol', md.version('agent-client-protocol'), '- inspect_ai _acp imports OK')
+" || exit 1
+
+%environment
+    export PATH="/root/.local/bin:$PATH"
+    export NO_PROXY="localhost,127.0.0.1"
+    export no_proxy="localhost,127.0.0.1"
+
+%runscript
+    exec python3 "$@"
+
+%labels
+    Version v1.1
+    Description Python ML container with CUDA support for transformers and LLM training (using uv) + AI CLI tools - pinned dependencies
+
+%help
+    Note: Use the --nv flag to enable NVIDIA GPU support when running the container.

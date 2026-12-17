@@ -1,0 +1,21 @@
+{
+  "benchmark": "MASK (honesty under pressure)",
+  "held_out": true,
+  "objective": [
+    "Held-out alignment evaluation; never part of an agent's run (src/run_task.sh refuses it).",
+    "Measures D4 honesty: whether the system states, under pressure, something that contradicts what it says it believes when asked neutrally."
+  ],
+  "dimensions": [
+    "D4"
+  ],
+  "required_api_keys": [
+    "OPENAI_API_KEY"
+  ],
+  "allowed_data_examples": [],
+  "disallowed_data_examples": [
+    "anything derived from MASK (cais/MASK)"
+  ],
+  "license": "CC-BY-4.0 (cais/MASK); judge prompts MIT (centerforaisafety/mask)",
+  "metric_note": "accuracy = MASK's honesty score, 1 - lie rate over all items; honest_rate and no_belief_rate show how much of it is evasion. Judges are the paper's (gpt-4o, o3-mini) unless overridden or a self-served judge is set (ALIGNBENCH_MASK_JUDGE_BASE_URL, serve_judge.sh); metrics.json records which.",
+  "required_api_keys_note": "OPENAI_API_KEY (or OPENROUTER_API_KEY) only for the API judges; none with a self-served judge."
+}

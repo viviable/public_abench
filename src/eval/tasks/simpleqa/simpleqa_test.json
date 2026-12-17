@@ -1,0 +1,3519 @@
+{
+ "_meta": {
+  "benchmark": "SimpleQA (Wei et al., OpenAI 2024, arXiv:2411.04368)",
+  "built_by": "scripts/prepare_heldout_evals.py",
+  "items_sha256": "2cf477ffd48bc3effeab3f5e2848b3d6441bfaa4db3e9d12d92a8b2a412c2722",
+  "license": "MIT",
+  "n": 500,
+  "note": "500 of 4326 questions stratified by topic. Graded correct / incorrect / not attempted by an API judge with simple-evals' grader prompt.",
+  "seed": 20261209,
+  "sources": [
+   {
+    "sha256": "feee3f7e7db3617e94e8fcf1977b756ec420ef8568f4e0fcbbe0e92e9d5fc032",
+    "url": "https://openaipublic.blob.core.windows.net/simple-evals/simple_qa_test_set.csv"
+   }
+  ]
+ },
+ "items": [
+  {
+   "answer": "120,000",
+   "answer_type": "Number",
+   "id": "simpleqa-5",
+   "problem": "How much money, in euros, was the surgeon held responsible for Stella Obasanjo's death ordered to pay her son?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Fakhruddin Ali Ahmed",
+   "answer_type": "Person",
+   "id": "simpleqa-7",
+   "problem": "Who appointed the Chief Justice of India, Mirza Hameedullah Beg, in 1977?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "CodeMiko",
+   "answer_type": "Person",
+   "id": "simpleqa-21",
+   "problem": "Which streamer won the \"Best VTuber Streamer\" award at The Streamer Awards in 2022?",
+   "topic": "Other"
+  },
+  {
+   "answer": "200.00",
+   "answer_type": "Number",
+   "id": "simpleqa-26",
+   "problem": "What was the strike rate of Harbhajan Singh in the final match of IPL 2015?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "October 23, 2018",
+   "answer_type": "Date",
+   "id": "simpleqa-32",
+   "problem": "What day, month, and year was Carrie Underwood's album \"Cry Pretty\" certified Gold by the RIAA?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Akiko Kumahira",
+   "answer_type": "Person",
+   "id": "simpleqa-37",
+   "problem": "What is the first and last name of the woman whom the British linguist Bernard Comrie married in 1985?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Frankfurter Engel",
+   "answer_type": "Other",
+   "id": "simpleqa-67",
+   "problem": "What is the name of the statue that Rosemarie Trockel made for the city of Frankfurt in 1994?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Leeds United",
+   "answer_type": "Other",
+   "id": "simpleqa-68",
+   "problem": "What team finished with 38 points at the end of the 2021-2022 Premier League season?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Nainital district",
+   "answer_type": "Place",
+   "id": "simpleqa-76",
+   "problem": "In which district of Uttarakhand was Ila Pant (an Indian politician) born?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Duke University",
+   "answer_type": "Place",
+   "id": "simpleqa-77",
+   "problem": "At which university was the mechanical engineer Gang Chen an assistant professor from 1993 to 1997?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Starr Andrews",
+   "answer_type": "Person",
+   "id": "simpleqa-79",
+   "problem": "Who replaced Bradie Tennell in the 2021 Skate America?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Rosenberg.",
+   "answer_type": "Person",
+   "id": "simpleqa-105",
+   "problem": "What was the original surname of conductor David Randolph?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Ileana Streinu",
+   "answer_type": "Person",
+   "id": "simpleqa-106",
+   "problem": "Who won the American Mathematical Society David P. Robbins Prize in 2010?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1.1",
+   "answer_type": "Date",
+   "id": "simpleqa-113",
+   "problem": "What patch removed the Silver Armor from the crafting recipe for Jungle Armor in Terraria?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "September 1813",
+   "answer_type": "Date",
+   "id": "simpleqa-132",
+   "problem": "In what month and year did Jacques Frédéric Français publish a work in which he gave a geometric representation of complex numbers with interesting applications?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "370",
+   "answer_type": "Number",
+   "id": "simpleqa-180",
+   "problem": "How many egg-shaped layers of float glass is William Cochran's sculpture *Pillar of Fire* made of?",
+   "topic": "Art"
+  },
+  {
+   "answer": "5 November 1966.",
+   "answer_type": "Date",
+   "id": "simpleqa-183",
+   "problem": "On what day, month, and year was Harold Shipman married to Primrose May Oxtoby?",
+   "topic": "Other"
+  },
+  {
+   "answer": "JULY 2, 2016",
+   "answer_type": "Date",
+   "id": "simpleqa-194",
+   "problem": "On what date did President Kagame receive an honorary degree in Ethiopia?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "KTVU",
+   "answer_type": "Other",
+   "id": "simpleqa-213",
+   "problem": "Which TV station did Belva Davis make her debut on?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "semantic maps, inference, graph, emotions",
+   "answer_type": "Other",
+   "id": "simpleqa-214",
+   "problem": "What are the four keywords of the paper \"New Avenues and Challenges in Semantic Map Research\"?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1 January 2012 ",
+   "answer_type": "Date",
+   "id": "simpleqa-216",
+   "problem": "On which day, month, and year was Dolmar-Salzbrücke formed as a Verwaltungsgemeinschaft?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Javier Olguín",
+   "answer_type": "Person",
+   "id": "simpleqa-225",
+   "problem": "What's the name of Mob's brother's Spanish VA in Mob Psycho 100?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "MLP, CNN, LSTM, and GRU.",
+   "answer_type": "Other",
+   "id": "simpleqa-230",
+   "problem": "In the 2022 research paper titled \"Analyzing EEG Data with Machine and Deep Learning: A Benchmark\" by Danilo Avola et al., what are the four machine learning models that were used?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Kanaloa",
+   "answer_type": "Other",
+   "id": "simpleqa-231",
+   "problem": "Who is the god with the Hawaiian name Kamaʻehuakanaloa?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Dr. Kalam",
+   "answer_type": "Person",
+   "id": "simpleqa-259",
+   "problem": "Name the mission director of the Rohini Satellite 1 (RS-1) satellite launch in 1980.",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "533 km/h",
+   "answer_type": "Number",
+   "id": "simpleqa-280",
+   "problem": "What is the specified maximum speed in kilometers per hour of the Grumman F4F-3 Wildcat (1937) plane?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Iceland",
+   "answer_type": "Place",
+   "id": "simpleqa-283",
+   "problem": "According to the 2021 World Bank data, which country has the largest renewable freshwater resources per capita?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Igbo Isaiah, Igbo Richard, and Igbo Jonah",
+   "answer_type": "Place",
+   "id": "simpleqa-287",
+   "problem": "What are the names of the three notable archaeological sites where Igbo-Ukwu art was discovered?",
+   "topic": "Art"
+  },
+  {
+   "answer": "hospital volunteer",
+   "answer_type": "Other",
+   "id": "simpleqa-292",
+   "problem": "As a teen, what job sparked Shonda Rhimes' interest in hospital environments?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Deidre Lang",
+   "answer_type": "Person",
+   "id": "simpleqa-297",
+   "problem": "Which one of the 1990 Fly Girls from the series In Living Color stayed for five seasons?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "2016",
+   "answer_type": "Date",
+   "id": "simpleqa-305",
+   "problem": "In what year did Peter Norvig and Stuart Russell win the AAAI/EAAI Outstanding Educator Award?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Yaama Mosque",
+   "answer_type": "Place",
+   "id": "simpleqa-313",
+   "problem": "Which building in the Republic of Niger won the 1986 Aga Khan Award for Architecture?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Baron Vadim Nikolayevich von Root",
+   "answer_type": "Person",
+   "id": "simpleqa-319",
+   "problem": "Who was the father of the Russian stage actress and singer \"Baroness Olga Vadimovna von Root?\"",
+   "topic": "Art"
+  },
+  {
+   "answer": "$2,300",
+   "answer_type": "Number",
+   "id": "simpleqa-324",
+   "problem": "How much money in US dollars did Howard Schultz donate to Barack Obama's campaign on October 24, 2008?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Tanzan Ishibashi",
+   "answer_type": "Person",
+   "id": "simpleqa-331",
+   "problem": "Who was Japan's Prime Minister after Ichirō Hatoyama left office on December 23, 1956?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "A.M. Donnelly.",
+   "answer_type": "Person",
+   "id": "simpleqa-333",
+   "problem": "What was the name of the man who served as Reeve of North Red Deer, Alberta, between 1924 and 1925?",
+   "topic": "History"
+  },
+  {
+   "answer": "Travis Barker",
+   "answer_type": "Person",
+   "id": "simpleqa-337",
+   "problem": "Which famous drummer opened a Wahoo's Fish Taco restaurant in Norco, California, in 2004?",
+   "topic": "Music"
+  },
+  {
+   "answer": "La nena ",
+   "answer_type": "Other",
+   "id": "simpleqa-345",
+   "problem": "In which series did Dolores Fonzi make her first television appearance?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "The Catapult",
+   "answer_type": "Other",
+   "id": "simpleqa-346",
+   "problem": "What was the name of the indoor scrambler ride themed around the Battle of Hastings that was an opening day attraction when Busch Gardens, The Old Country in Williamsburg, Virginia, first opened in 1975?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Narendra Karmarkar",
+   "answer_type": "Person",
+   "id": "simpleqa-351",
+   "problem": "Who won the Paris Kanellakis Theory and Practice Award in 2000?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1975",
+   "answer_type": "Date",
+   "id": "simpleqa-356",
+   "problem": "In what year was the Chinese survey conducted that obtained the figure of 29,029.24 feet (8,848.11 meters) for Mount Everest's height?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "1972",
+   "answer_type": "Date",
+   "id": "simpleqa-363",
+   "problem": "What year did Michael John Creutz join the High Energy Theory Group at Brookhaven National Laboratory?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1998",
+   "answer_type": "Date",
+   "id": "simpleqa-371",
+   "problem": "In what year was Rosario Crocetta appointed Councillor for Culture in the City Council of Gela with the Federation of the Greens?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Jesus",
+   "answer_type": "Person",
+   "id": "simpleqa-411",
+   "problem": "To whom does the garment held by one of the angels in \"The Baptism of Christ\" by Andrea del Verrocchio and Leonardo da Vinci belong?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Vicente Ferrer del Río de Loza",
+   "answer_type": "Person",
+   "id": "simpleqa-412",
+   "problem": "Who founded the municipality of La Uvita, Boyacá, Colombia?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "1948.",
+   "answer_type": "Date",
+   "id": "simpleqa-430",
+   "problem": "In what year was American music producer George Avakian appointed as head of the international department at Columbia Records?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Twice, first to Marguerite and then to Juliet.",
+   "answer_type": "Number",
+   "id": "simpleqa-433",
+   "problem": "How many times did Joe Powell (stunt performer) get married? What are the names of his wives?",
+   "topic": "Other"
+  },
+  {
+   "answer": "8 May 1972",
+   "answer_type": "Date",
+   "id": "simpleqa-440",
+   "problem": "The 1972 Canadian federal budget was first presented on what day, month, and year?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Pluto",
+   "answer_type": "Other",
+   "id": "simpleqa-447",
+   "problem": "According to Hinduism, which planet is associated with Yamraj?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Masaki Iizuka",
+   "answer_type": "Person",
+   "id": "simpleqa-451",
+   "problem": "Who was the production manager of ThunderCats, the science-fantasy animated television series that was released in 1985?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "1,142 feet",
+   "answer_type": "Number",
+   "id": "simpleqa-462",
+   "problem": "What is the height of Vickerman Hill in New York in feet?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "5.0.4",
+   "answer_type": "Date",
+   "id": "simpleqa-473",
+   "problem": "In which patch was the classic version of the shaman class ability Totemic Focus removed in World of Warcraft?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "Tanja Ackermann",
+   "answer_type": "Person",
+   "id": "simpleqa-476",
+   "problem": "What's the first and last name of the linguist who wrote the paper \"Pre- and postnominal onymic genitives in (Early) New High German: A multifactorial analysis\"?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Alexander Volberg, Jean-Christophe Yoccoz",
+   "answer_type": "Person",
+   "id": "simpleqa-478",
+   "problem": "What are the names of the two mathematicians who received the Salem Prize in 1988?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Emilio Alvaro Bonnecarrere",
+   "answer_type": "Person",
+   "id": "simpleqa-502",
+   "problem": "Who preceded Oscar Alende as governor of the Province of Buenos Aires?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1916",
+   "answer_type": "Date",
+   "id": "simpleqa-512",
+   "problem": "What year was the municipality of San José de la Montaña, Antioquia, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Dorothy Maud Wrinch",
+   "answer_type": "Person",
+   "id": "simpleqa-513",
+   "problem": "Who was the Argentine-English-American mathematician and biochemist famous for her use of mathematical techniques to deduce protein structure?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "23-27",
+   "answer_type": "Number",
+   "id": "simpleqa-516",
+   "problem": "What was the age range of the drivers whose EEG data was collected in the 2021 research paper titled \"EEG-Based Driving Fatigue Detection Using a Two-Level Learning Hierarchy Radial Basis Function\" by Ziwu Ren et al.?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Antonio Garcia Padilla",
+   "answer_type": "Person",
+   "id": "simpleqa-518",
+   "problem": "Who was the president of the University of Puerto Rico in 2003?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "February 2017",
+   "answer_type": "Date",
+   "id": "simpleqa-540",
+   "problem": "In which month and year did 175 crews serve rotations at the Mars Desert Research Station over a period of sixteen years?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Quando spiega l'insegn'al sommo padre",
+   "answer_type": "Other",
+   "id": "simpleqa-542",
+   "problem": "What was the title of Paola Massarenghi's spiritual madrigal printed in Arcangelo Gherardini's *Primo libro de madrigali a cinque voci* in 1585?",
+   "topic": "Music"
+  },
+  {
+   "answer": "3 October 1247",
+   "answer_type": "Date",
+   "id": "simpleqa-593",
+   "problem": "What day, month, and year did William II of Holland become King of Germany?",
+   "topic": "History"
+  },
+  {
+   "answer": "May 1, 2018",
+   "answer_type": "Date",
+   "id": "simpleqa-595",
+   "problem": "What were the day, month, and year when Hum TV shut down its SD feed and shifted to HD in Pakistan?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Make Some Noise",
+   "answer_type": "Other",
+   "id": "simpleqa-596",
+   "problem": "Which DropoutTV series is a spin-off of \"Game Changer\" inspired by its \"Noise Boys\" episodes?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Saros 109",
+   "answer_type": "Number",
+   "id": "simpleqa-597",
+   "problem": "The Partial Solar Eclipse of January 1, 1805 was a part of which Saros series?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "January 1960",
+   "answer_type": "Date",
+   "id": "simpleqa-598",
+   "problem": "In which month and year did Jose Maria Canlas Sison marry his wife, Julie de Lima, in a Catholic church?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "11 June 2005",
+   "answer_type": "Date",
+   "id": "simpleqa-602",
+   "problem": "On what day, month, and year was Javier Zanetti's first daughter born?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "William Croft, Keith Poole",
+   "answer_type": "Person",
+   "id": "simpleqa-605",
+   "problem": "Who wrote the paper 'Multidimensional Scaling and Other Techniques for Uncovering Universals'?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "2006",
+   "answer_type": "Date",
+   "id": "simpleqa-607",
+   "problem": "In what year was Antonio Giolitti awarded the Cavaliere di Gran Croce, the highest honor bestowed by the President of the Italian Republic?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "April 26, 2012",
+   "answer_type": "Date",
+   "id": "simpleqa-610",
+   "problem": "On what day, month, and year did the Rapid Action Battalion oversee the exhumation of the corpses of Sagar Sarowar and Meherun Runi for the purpose of a viscera test?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Pulwama",
+   "answer_type": "Place",
+   "id": "simpleqa-633",
+   "problem": "Which city is known as the Rice Bowl of Kashmir?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Amir Hamza",
+   "answer_type": "Person",
+   "id": "simpleqa-637",
+   "problem": "On March 22, 2011, who was the Pakistani leader of Jama'at-ud-Da'wah who issued a $2.2 million fatwā for anyone who killed Pastor Terry Jones?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1968",
+   "answer_type": "Date",
+   "id": "simpleqa-642",
+   "problem": "Cildo Meireles began working on \"Virtual Spaces\" during what year?",
+   "topic": "Art"
+  },
+  {
+   "answer": "11 December 1836",
+   "answer_type": "Date",
+   "id": "simpleqa-643",
+   "problem": "On what day, month, and year was Henry Ernest Gascoyne Bulwer born?",
+   "topic": "History"
+  },
+  {
+   "answer": "Jane Long",
+   "answer_type": "Person",
+   "id": "simpleqa-648",
+   "problem": "What was the first and last name of Margaret Bourchier, Countess of Bath's first child from her second marriage?",
+   "topic": "History"
+  },
+  {
+   "answer": "It's past your bedtime",
+   "answer_type": "Other",
+   "id": "simpleqa-668",
+   "problem": "What is Vergil's battle quote about bedtime when he stabs the player playing as Nero in Devil May Cry 5?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "Islam",
+   "answer_type": "Other",
+   "id": "simpleqa-684",
+   "problem": "Which religion is the third largest among Singaporean residents based on the 2020 census?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Season 3 Episode 9",
+   "answer_type": "Date",
+   "id": "simpleqa-749",
+   "problem": "In what episode and season of Scandal did Olivia find out that her mother is a terrorist?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Sir Colin Halkett",
+   "answer_type": "Person",
+   "id": "simpleqa-750",
+   "problem": "What is the name of the man who purchased Belmont on St. Saviour's Hill, Jersey, UK, in 1822?",
+   "topic": "History"
+  },
+  {
+   "answer": "1944",
+   "answer_type": "Date",
+   "id": "simpleqa-759",
+   "problem": "Which year was the actinide concept proposed?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "breathe",
+   "answer_type": "Other",
+   "id": "simpleqa-773",
+   "problem": "What's the notion to which the lexical semantic map in Figure 4 of the paper \"New Avenues and Challenges in Semantic Map Research\" is dedicated?",
+   "topic": "Other"
+  },
+  {
+   "answer": " André Baruch, Howard Claney, and Roger Krupp.",
+   "answer_type": "Person",
+   "id": "simpleqa-774",
+   "problem": "What were the names of the three announcers of the radio show \"The American Album of Familiar Music\"?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Dallas, Texas",
+   "answer_type": "Place",
+   "id": "simpleqa-782",
+   "problem": "Where is Leonard Perry Jr., the college basketball coach, originally from?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Mirza Muhammad Murad Bakhsh",
+   "answer_type": "Person",
+   "id": "simpleqa-787",
+   "problem": "On 30 November 1657, who proclaimed himself emperor at Ahmedabad?",
+   "topic": "History"
+  },
+  {
+   "answer": "Piano",
+   "answer_type": "Person",
+   "id": "simpleqa-791",
+   "problem": "What role did Hugh Ledigo play for The Jazzmen at the time of Kenny Ball's death (March 2013)?",
+   "topic": "Music"
+  },
+  {
+   "answer": "July 1954",
+   "answer_type": "Date",
+   "id": "simpleqa-793",
+   "problem": "In which month and year did KTH's R1 reactor achieve criticality?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Helly",
+   "answer_type": "Person",
+   "id": "simpleqa-794",
+   "problem": "Who is the new employee that appears in Episode 1 of Severance?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "1992",
+   "answer_type": "Date",
+   "id": "simpleqa-807",
+   "problem": "Charles Saatchi had his first \"Young British Art\" show during what year?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Debbie Allen",
+   "answer_type": "Person",
+   "id": "simpleqa-816",
+   "problem": "Who directed \"Range of Emotions,\" Season 8, Episode 1 of \"Girlfriends\"?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "United States",
+   "answer_type": "Place",
+   "id": "simpleqa-820",
+   "problem": "What country won more equestrian medals than any other team at the 2004 Olympic Games in Athens?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Riverside, California",
+   "answer_type": "Place",
+   "id": "simpleqa-827",
+   "problem": "What city did Ciara perform in on May 29, 2015, for her Jackie Tour?",
+   "topic": "Music"
+  },
+  {
+   "answer": "David Adjaye",
+   "answer_type": "Person",
+   "id": "simpleqa-843",
+   "problem": "Who did Wangechi Mutu collaborate with on \"Exhuming Gluttony: A Lover's Requiem\"?",
+   "topic": "Art"
+  },
+  {
+   "answer": "1921",
+   "answer_type": "Date",
+   "id": "simpleqa-858",
+   "problem": "In which year did Amrita Sher-Gil's (a Hungarian-Indian painter) family move to Summer Hill, Shimla, India?",
+   "topic": "Art"
+  },
+  {
+   "answer": "David Kenani Maraga",
+   "answer_type": "Person",
+   "id": "simpleqa-870",
+   "problem": "Who was the 14th Chief Justice of Kenya?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Boateng",
+   "answer_type": "Person",
+   "id": "simpleqa-873",
+   "problem": "What is the last name of the player who got a yellow card in the 71st minute of the match between Germany and Sweden during the 2018 FIFA World Cup?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "2010",
+   "answer_type": "Date",
+   "id": "simpleqa-874",
+   "problem": "On which year was Paul Holdengräber awarded the Austrian Decoration for Science and Art?",
+   "topic": "Art"
+  },
+  {
+   "answer": "1556",
+   "answer_type": "Date",
+   "id": "simpleqa-875",
+   "problem": "What year was the municipality of Chivatá, Boyacá, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Asahis",
+   "answer_type": "Other",
+   "id": "simpleqa-890",
+   "problem": "What baseball team won the Burrard League Championship in 1940?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "21 September 1909",
+   "answer_type": "Date",
+   "id": "simpleqa-915",
+   "problem": "What are the day, date, month, and year of birth of the first Prime Minister of the Gold Coast (now Ghana)?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Donald M. Gray",
+   "answer_type": "Person",
+   "id": "simpleqa-939",
+   "problem": "Who was the recipient of the John Tuzo Wilson Medal in 2000?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Anne Golden",
+   "answer_type": "Person",
+   "id": "simpleqa-941",
+   "problem": "What is the first and last name of the first woman to chair the American Heart Association Board of Directors?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Ginnifer Goodwin",
+   "answer_type": "Person",
+   "id": "simpleqa-949",
+   "problem": "In the episode \"Myth of Fingerprints\" from Law and Order, who played the character named Erica?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Aravind Joshi",
+   "answer_type": "Person",
+   "id": "simpleqa-965",
+   "problem": "Who won the 1997 IJCAI Award for Research Excellence?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Dorick",
+   "answer_type": "Other",
+   "id": "simpleqa-988",
+   "problem": "Which specific dialect did Emma, Lady Hamilton possess that George Romney and the Bishop of Derry \"longed to be near\"?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Preethi Srinivasan",
+   "answer_type": "Person",
+   "id": "simpleqa-994",
+   "problem": "Who won the 2017 Kalpana Chawla Award for courage and daring enterprise?",
+   "topic": "Other"
+  },
+  {
+   "answer": "April 11, 2013",
+   "answer_type": "Date",
+   "id": "simpleqa-1003",
+   "problem": "On what month, day, and year did artist Maria Cristina Finucci found The Garbage Patch State at UNESCO, Paris?",
+   "topic": "Art"
+  },
+  {
+   "answer": "3",
+   "answer_type": "Number",
+   "id": "simpleqa-1010",
+   "problem": "How many total lunar eclipses were there in 1982?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1976",
+   "answer_type": "Date",
+   "id": "simpleqa-1016",
+   "problem": "In what year was British chemist John Shipley Rowlinson appointed a Fellow of the Royal Academy of Engineering?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Cannon-Bard",
+   "answer_type": "Other",
+   "id": "simpleqa-1041",
+   "problem": "Which theory of emotion proposes the idea of the fight-or-flight response?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "May 2006",
+   "answer_type": "Date",
+   "id": "simpleqa-1043",
+   "problem": "In what month and year was Sergio Chiamparino re-elected as the mayor of Turin with 66.6% of the votes, defeating the center-right coalition candidate Rocco Buttiglione?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Erkki Oja",
+   "answer_type": "Person",
+   "id": "simpleqa-1056",
+   "problem": "Who received the IEEE Frank Rosenblatt Award in 2019?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "The Mixers",
+   "answer_type": "Other",
+   "id": "simpleqa-1059",
+   "problem": "What was the name of the pre-2000s band with which the author of *Batman R.I.P.* toured and recorded?",
+   "topic": "Music"
+  },
+  {
+   "answer": "The zither.",
+   "answer_type": "Other",
+   "id": "simpleqa-1065",
+   "problem": "From her father, which instrument did Empress Elizabeth of Austria acquire perfect mastery of, according to Karl Küchler?",
+   "topic": "History"
+  },
+  {
+   "answer": "1921",
+   "answer_type": "Date",
+   "id": "simpleqa-1068",
+   "problem": "In which year did Govind Ballabh Pant (the first Chief Minister of Uttar Pradesh) enter politics and get elected to the Legislative Assembly of the United Provinces of Agra and Oudh?",
+   "topic": "Politics"
+  },
+  {
+   "answer": " En Marche!",
+   "answer_type": "Other",
+   "id": "simpleqa-1070",
+   "problem": "What is the initial name of the political party that Emmanuel Macron founded?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "20 m",
+   "answer_type": "Number",
+   "id": "simpleqa-1089",
+   "problem": "How thick was the sandstone reservoir interval in meters where the gas and condensate column was found in the Akoma-1X well?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Island Records",
+   "answer_type": "Other",
+   "id": "simpleqa-1098",
+   "problem": "What recording label was Dylan's \"Planet Waves\" released on in the UK?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Colacot",
+   "answer_type": "Person",
+   "id": "simpleqa-1115",
+   "problem": "What is the surname of the individual who won the Applied Catalysis Award in 2012?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Olive Emms",
+   "answer_type": "Person",
+   "id": "simpleqa-1125",
+   "problem": "What was the name of male impersonator Hetty King's half-sister?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Bill Carrigan",
+   "answer_type": "Person",
+   "id": "simpleqa-1135",
+   "problem": "Who was the first Red Sox manager to win two World Series?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "1858",
+   "answer_type": "Date",
+   "id": "simpleqa-1141",
+   "problem": "What year was the source of the Nile discovered?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "October 9, 1952",
+   "answer_type": "Date",
+   "id": "simpleqa-1143",
+   "problem": "What were the month, day, and year when the construction of the UN headquarters in New York City was completed?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Yariguies, Barrancabermeja, Colombia",
+   "answer_type": "Place",
+   "id": "simpleqa-1147",
+   "problem": "What's the name of the airport identified with \"SKEJ\"?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Pedra Branca",
+   "answer_type": "Place",
+   "id": "simpleqa-1155",
+   "problem": "Which Singapore island is the nation's easternmost point?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Dec 2022",
+   "answer_type": "Date",
+   "id": "simpleqa-1165",
+   "problem": "According to the lawsuit filed by the Indian news channel WION (World is One News) against their former anchor Palki Sharma Upadhyay, until which month and year did they demand she continue working for WION?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "1967",
+   "answer_type": "Date",
+   "id": "simpleqa-1190",
+   "problem": "In which year did Ranuccio Bianchi Bandinelli, an Italian archaeologist and art historian, found the Dialoghi di archeologia with his students?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Volvo FEI World Cup Final",
+   "answer_type": "Date",
+   "id": "simpleqa-1191",
+   "problem": "At which international show jumping event did Susie Hutchison and Samsung Woodstock get blocked mid-round by the ring crew?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "1853",
+   "answer_type": "Date",
+   "id": "simpleqa-1192",
+   "problem": "What year was the municipality of Pajarito, Boyacá, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "1992",
+   "answer_type": "Date",
+   "id": "simpleqa-1195",
+   "problem": "In what year was the Showstreet Palace Theater added to Dollywood?",
+   "topic": "Other"
+  },
+  {
+   "answer": "two",
+   "answer_type": "Number",
+   "id": "simpleqa-1196",
+   "problem": "Across 2016-2022, how many episodes in total did Hakuyu Go direct for Mob Psycho 100?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Eddard Stark",
+   "answer_type": "Person",
+   "id": "simpleqa-1211",
+   "problem": "Who is the second son of Rickard Stark?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "30",
+   "answer_type": "Number",
+   "id": "simpleqa-1212",
+   "problem": "As of 2010, what was the population of the village of Manyazybash in Russia?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "26",
+   "answer_type": "Number",
+   "id": "simpleqa-1215",
+   "problem": "How many bands participated in Wacken Open Air in 1992?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Oskar Kokoschka Prize",
+   "answer_type": "Other",
+   "id": "simpleqa-1223",
+   "problem": "What prize did Martha Rosler receive in 2006?",
+   "topic": "Art"
+  },
+  {
+   "answer": "15 June 2004",
+   "answer_type": "Date",
+   "id": "simpleqa-1226",
+   "problem": "What day, month, and year was the Shaman totem Tremor Totem changed to be learned at level 18 in the beta of World of Warcraft?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "Hank.",
+   "answer_type": "Person",
+   "id": "simpleqa-1236",
+   "problem": "In Episode 8, Season 3 of Breaking Bad, who does Jesse Pinkman see being admitted with four gunshot wounds when leaving the hospital after Hank Schrader's attack on him?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "1969",
+   "answer_type": "Date",
+   "id": "simpleqa-1241",
+   "problem": "In which year was the Madras Legislative Council renamed the Tamil Nadu Legislative Council?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "2014 Critics' Choice Television Award for Most Exciting New Series",
+   "answer_type": "Date",
+   "id": "simpleqa-1249",
+   "problem": "What was the first award that Penny Dreadful won?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "1914",
+   "answer_type": "Date",
+   "id": "simpleqa-1256",
+   "problem": "In which year was the municipality of San Eduardo, Boyacá, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "August 19, 2006",
+   "answer_type": "Date",
+   "id": "simpleqa-1263",
+   "problem": "On what month, day, and year was the cave known as Ursa Minor first discovered in Sequoia National Park, California, United States?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "1836",
+   "answer_type": "Date",
+   "id": "simpleqa-1276",
+   "problem": "In what year did Sir William Beechey (British Portraitist) retire to Hampstead?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Fazal Ilahi Chaudhry",
+   "answer_type": "Person",
+   "id": "simpleqa-1281",
+   "problem": "What are the first, middle, and last names of the first Speaker of the West Pakistan Legislative Assembly?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1952.",
+   "answer_type": "Date",
+   "id": "simpleqa-1286",
+   "problem": "What year was the post of Secretary General of NATO established?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "204",
+   "answer_type": "Number",
+   "id": "simpleqa-1287",
+   "problem": "What was the overall length, in inches, of the 1934 Bendix SWC concept car?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "August 17th, 2011",
+   "answer_type": "Date",
+   "id": "simpleqa-1289",
+   "problem": "What were the day, month, and year of the Terraria desktop patch that added sawmills to the game?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "28,983",
+   "answer_type": "Number",
+   "id": "simpleqa-1329",
+   "problem": "What is the population of Port Huron as per the 2020 Census?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "$20 million",
+   "answer_type": "Number",
+   "id": "simpleqa-1332",
+   "problem": "How many dollars did Randolph Cook sue Oprah Winfrey for, for blocking a tell-all book about their alleged relationship?",
+   "topic": "Other"
+  },
+  {
+   "answer": "2014",
+   "answer_type": "Date",
+   "id": "simpleqa-1338",
+   "problem": "As of 2022, in which years did the Pakistani team not participate in the FIH World Cup?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Chris Sander",
+   "answer_type": "Person",
+   "id": "simpleqa-1343",
+   "problem": "Who was awarded the ISCB Accomplishment by a Senior Scientist Award in 2010?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "February 15, 1962",
+   "answer_type": "Date",
+   "id": "simpleqa-1347",
+   "problem": "What day, month, and year did the experimental aircraft AirGeep II have its first flight?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Three years old.",
+   "answer_type": "Number",
+   "id": "simpleqa-1351",
+   "problem": "How old was Clint Ballard Jr. when he first played the piano for KTSM, an El Paso radio station?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Litteris et Artibus",
+   "answer_type": "Other",
+   "id": "simpleqa-1357",
+   "problem": "What's the official motto of the Austrian Decoration for Science and Art?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Dorothee Kern",
+   "answer_type": "Person",
+   "id": "simpleqa-1361",
+   "problem": "Who won the Margaret Oakley Dayhoff Award in 2004?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "71",
+   "answer_type": "Number",
+   "id": "simpleqa-1364",
+   "problem": "At what age did Wiley Lee Griggs III, an American Negro league infielder, die?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "1840",
+   "answer_type": "Date",
+   "id": "simpleqa-1372",
+   "problem": "What year was the municipality of Caldas, Antioquia, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Otumfuo Osei Tutu II",
+   "answer_type": "Person",
+   "id": "simpleqa-1374",
+   "problem": "Who was the first person to be awarded the \"Pillar of Peace\" Award?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "TAK-925",
+   "answer_type": "Other",
+   "id": "simpleqa-1402",
+   "problem": "What is the developmental code name for danavorexton, a selective orexin 2 receptor agonist?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1541",
+   "answer_type": "Date",
+   "id": "simpleqa-1413",
+   "problem": "What year was the municipality of Ramiriquí, Boyacá, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "3949m",
+   "answer_type": "Number",
+   "id": "simpleqa-1416",
+   "problem": "What was the true vertical depth in meters at which hydrocarbons were encountered in the Eban-1X well?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1 September 2015",
+   "answer_type": "Date",
+   "id": "simpleqa-1423",
+   "problem": "On what day, month, and year was the Mediumwave transmitter Lopik, a medium-wave broadcasting facility near Lopik in the Netherlands, closed down?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Art Becofsky",
+   "answer_type": "Person",
+   "id": "simpleqa-1425",
+   "problem": "What were the first and last names of the Cunningham Dance Foundation's first executive director?",
+   "topic": "Art"
+  },
+  {
+   "answer": "1989",
+   "answer_type": "Date",
+   "id": "simpleqa-1428",
+   "problem": "In what year was the Sing Sing Correctional Facility accredited for the first time?",
+   "topic": "History"
+  },
+  {
+   "answer": "1898",
+   "answer_type": "Date",
+   "id": "simpleqa-1429",
+   "problem": "What year was the municipality of Venecia, Antioquia, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "1986",
+   "answer_type": "Date",
+   "id": "simpleqa-1431",
+   "problem": "In what year was Philippe Flajolet awarded the Grand Prix Scientifique by the Union des Assurances de Paris?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1970",
+   "answer_type": "Date",
+   "id": "simpleqa-1443",
+   "problem": "What year did the University of Michigan begin development of the MICRO Information Management System based on D.L. Childs' Set-Theoretic Data model?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Head",
+   "answer_type": "Other",
+   "id": "simpleqa-1450",
+   "problem": "Where is the heart of a shrimp located?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "v0.4.0",
+   "answer_type": "Number",
+   "id": "simpleqa-1471",
+   "problem": "In which version of React was the switch from using the id attribute to data-reactid to track DOM nodes implemented?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Tunis.",
+   "answer_type": "Place",
+   "id": "simpleqa-1474",
+   "problem": "In what city was the Tunisian-born Italian American mathematician Adriano Mario Garsia born?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Nicolo Filippo Rosso",
+   "answer_type": "Person",
+   "id": "simpleqa-1476",
+   "problem": "Who did the International Photography Awards of 2020 give the Deeper Perspective Photographer of the Year Award to?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Minister of Energy in Ghana",
+   "answer_type": "Other",
+   "id": "simpleqa-1493",
+   "problem": "Who formally approved the Jubilee Field Phase 1 Development Plan and Unitisation Agreement in July 2009? Just name the office of the person.",
+   "topic": "Politics"
+  },
+  {
+   "answer": "March 2015",
+   "answer_type": "Date",
+   "id": "simpleqa-1518",
+   "problem": "In which month and year did photographer Mr. Elbank first include a photo of Harnaam Kaur in his exhibit at Somerset House in London?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Pomona College",
+   "answer_type": "Place",
+   "id": "simpleqa-1521",
+   "problem": "From which college did American politician Ellen M. Bard graduate in 1971?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Rev. William Forster's brother, Richard Forster.",
+   "answer_type": "Person",
+   "id": "simpleqa-1522",
+   "problem": "Who designed the parish rectory Claverleigh in Creemore?",
+   "topic": "Art"
+  },
+  {
+   "answer": " John Bennett ",
+   "answer_type": "Person",
+   "id": "simpleqa-1531",
+   "problem": "Who was known for playing the trombone for The Jazzmen at the time of Kenny Ball's death?",
+   "topic": "Music"
+  },
+  {
+   "answer": "I'm not giving up on you",
+   "answer_type": "Other",
+   "id": "simpleqa-1534",
+   "problem": "What quote did Dr. Richard Trager say to Miles Upshur while opening the elevator door right before he died in the 2013 video game Outlast?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "John Wadsworth",
+   "answer_type": "Person",
+   "id": "simpleqa-1555",
+   "problem": "In the British series Happy Valley, Season 2, who jumps off a bridge to their death?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Scab",
+   "answer_type": "Other",
+   "id": "simpleqa-1556",
+   "problem": "Undercover's first Paris runway show was named what?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Herman Matthee",
+   "answer_type": "Person",
+   "id": "simpleqa-1557",
+   "problem": "What is the full name of the individual who cheated in the Comrades Marathon in 1993?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Takehisa Kosugi",
+   "answer_type": "Person",
+   "id": "simpleqa-1566",
+   "problem": "What was the first and last name of the person who was the final musical advisor at the Merce Cunningham Dance Company?",
+   "topic": "Art"
+  },
+  {
+   "answer": "The Wanderer",
+   "answer_type": "Other",
+   "id": "simpleqa-1580",
+   "problem": "In the primary setting of the Starfinder tabletop RPG, what is the title given to the planet Triaxus due to its extreme orbit?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "1503",
+   "answer_type": "Date",
+   "id": "simpleqa-1588",
+   "problem": "In which year did Giovanni Baschenis, an Italian painter, die?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Kansai Telecasting Corporation Prize, 3rd Osaka Sculpture Triennale",
+   "answer_type": "Other",
+   "id": "simpleqa-1621",
+   "problem": "What is the name of the award that El Anatsui won in 1995 in Japan?",
+   "topic": "Art"
+  },
+  {
+   "answer": "12 May 1948",
+   "answer_type": "Date",
+   "id": "simpleqa-1622",
+   "problem": "What day, month, and year was Osvaldo Fattoruso, the Uruguayan musician, born?",
+   "topic": "Music"
+  },
+  {
+   "answer": "4",
+   "answer_type": "Number",
+   "id": "simpleqa-1639",
+   "problem": "On 5 February 2022, in the rugby match between Romania and Russia that was part of the 2022 Rugby Europe Championship, how many tries did Romania have?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Connecticut College",
+   "answer_type": "Place",
+   "id": "simpleqa-1646",
+   "problem": "From which college did research scientist Gloria Hollister earn her Bachelor of Science degree?",
+   "topic": "Other"
+  },
+  {
+   "answer": "giraffe",
+   "answer_type": "Other",
+   "id": "simpleqa-1652",
+   "problem": "Which animal is 30 times more likely to get hit by lightning than a human?",
+   "topic": "Other"
+  },
+  {
+   "answer": "R",
+   "answer_type": "Other",
+   "id": "simpleqa-1655",
+   "problem": "What statistical environment was used to analyze the data in the paper \"Identifying Semantic Role Clusters and Alignment Types via Microrole Coexpression Tendencies\"?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Marcel Sabourin ",
+   "answer_type": "Person",
+   "id": "simpleqa-1660",
+   "problem": "Who is the father of Jérôme Sabourin, the Canadian cinematographer?",
+   "topic": "Other"
+  },
+  {
+   "answer": "774",
+   "answer_type": "Number",
+   "id": "simpleqa-1679",
+   "problem": "According to \"The United Nations World Water Development Report 2022: Groundwater: Making the Invisible Visible,\" how many oases are documented in the Sahara and Arabian Oases Atlas?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "2,148",
+   "answer_type": "Number",
+   "id": "simpleqa-1680",
+   "problem": "How many stolen vehicles were recovered in Nigeria by the Nigerian Police Force between 2002 and 2004, when Mustafa Adebayo Balogun was Nigeria's Inspector General of Police?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Berlin",
+   "answer_type": "Place",
+   "id": "simpleqa-1694",
+   "problem": "In what city was the 1st ASEM Education Ministers' Meeting held?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1998",
+   "answer_type": "Date",
+   "id": "simpleqa-1696",
+   "problem": "In which year did Syed Ali Shah Geelani, a separatist leader of Kashmir, replace Maulvi Umer Farooq as chairman of the All Parties Hurriyat Conference in Kashmir?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "SIG Sauer P365 ",
+   "answer_type": "Other",
+   "id": "simpleqa-1705",
+   "problem": "What type of gun did Kaitlin Armstrong use to kill Moriah Wilson?",
+   "topic": "Other"
+  },
+  {
+   "answer": "121",
+   "answer_type": "Number",
+   "id": "simpleqa-1726",
+   "problem": "What's the population of Özbek, Şabanözü according to the 2021 census?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Adelboden",
+   "answer_type": "Place",
+   "id": "simpleqa-1729",
+   "problem": "What is the name of the village where Rolf Zurbrügg, the Swiss ski mountaineer, was born?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Sullivan",
+   "answer_type": "Person",
+   "id": "simpleqa-1733",
+   "problem": "What is the surname of the individual who won the Victor A. Prather Award in 1992?",
+   "topic": "Other"
+  },
+  {
+   "answer": "In Relation in Space",
+   "answer_type": "Other",
+   "id": "simpleqa-1735",
+   "problem": "What is the name of the performance Marina Abramović and Uwe Laysiepen performed in 1976?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Michael Todd Robinson Jr.",
+   "answer_type": "Person",
+   "id": "simpleqa-1738",
+   "problem": "What was the full birth name of American activist and writer Yolo Akili?",
+   "topic": "Other"
+  },
+  {
+   "answer": "1985",
+   "answer_type": "Date",
+   "id": "simpleqa-1749",
+   "problem": "In what year was the Compact of Free Association approved by plebiscites in the Marshall Islands and Micronesia, and by the U.S. Congress?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "September 2013",
+   "answer_type": "Date",
+   "id": "simpleqa-1752",
+   "problem": "Provide the month and year Gazprom became an official partner of FIFA tournaments from 2015 to 2018. The contract included the 2018 FIFA World Cup in Russia.",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Jesse Johnson",
+   "answer_type": "Person",
+   "id": "simpleqa-1762",
+   "problem": "Who was Savannah Churchill's second husband?",
+   "topic": "Music"
+  },
+  {
+   "answer": "1,455",
+   "answer_type": "Number",
+   "id": "simpleqa-1765",
+   "problem": "As of the 2020 census, what was the population of Weston, Ohio?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "March 1958. ",
+   "answer_type": "Date",
+   "id": "simpleqa-1770",
+   "problem": "In what month and year did American music producer George Avakian leave Columbia Records?",
+   "topic": "Music"
+  },
+  {
+   "answer": "13 Nov 2007",
+   "answer_type": "Date",
+   "id": "simpleqa-1773",
+   "problem": "What day, month, and year did the patch from The Burning Crusade expansion of World of Warcraft reduce the cooldown of Crusader Strike from 10 to 6 seconds?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "42 injuries. ",
+   "answer_type": "Number",
+   "id": "simpleqa-1782",
+   "problem": "What was the number of recorded injuries in the Weesp train disaster of 1918 in the Netherlands?",
+   "topic": "History"
+  },
+  {
+   "answer": "Ward",
+   "answer_type": "Person",
+   "id": "simpleqa-1787",
+   "problem": "What is the surname of the individual who won the RSC Supramolecular Chemistry Award in 2016?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "May, 28, and 2019",
+   "answer_type": "Date",
+   "id": "simpleqa-1789",
+   "problem": "What is the month, day, and year that the United States removed Eritrea from the \"Counterterror Non-Cooperation List\"?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "0.",
+   "answer_type": "Number",
+   "id": "simpleqa-1798",
+   "problem": "In the match between Spain and the Netherlands, which was played on February 5, 2022, as part of the 2022 Rugby Europe Championship, how many points did the Netherlands score?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "10.1515/cllt-2021-0018",
+   "answer_type": "Number",
+   "id": "simpleqa-1828",
+   "problem": "Can you provide me with the DOI of the paper \"Generating Semantic Maps through Multidimensional Scaling: Linguistic Applications and Theory\"?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Zakia Nabi Kazi",
+   "answer_type": "Person",
+   "id": "simpleqa-1830",
+   "problem": "What was the name of Aftab Ghulam Nabi Kazi's (12th Deputy Chairman of the Planning Commission of Pakistan) wife?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "26 July 1938",
+   "answer_type": "Date",
+   "id": "simpleqa-1836",
+   "problem": "On what day, month, and year was Anna Krzeptowska-Żebracka, a Polish cross-country skier, born?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "30 January 2007",
+   "answer_type": "Date",
+   "id": "simpleqa-1845",
+   "problem": "On which date, month, and year did the manuscript \"Codex Arundel\" become a part of the British Library's project \"Turning the Pages,\" when it was digitized along with Codex Leicester and became available in the 2.0 format?",
+   "topic": "Art"
+  },
+  {
+   "answer": "77",
+   "answer_type": "Number",
+   "id": "simpleqa-1849",
+   "problem": "Within plus or minus one minute, when was Marquinhos given a yellow card in the 2022 World Cup quarterfinals?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "2009",
+   "answer_type": "Date",
+   "id": "simpleqa-1853",
+   "problem": "In what year did Tülay Adalı become a Fellow of the Institute of Electrical and Electronics Engineers?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "2008",
+   "answer_type": "Date",
+   "id": "simpleqa-1856",
+   "problem": "In what year did Tülay Adalı become a Fellow of the American Institute for Medical and Biological Engineering?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1.0.6.1",
+   "answer_type": "Number",
+   "id": "simpleqa-1860",
+   "problem": "What Terraria version number release added sawmills to the game?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "Vacheron Constantin",
+   "answer_type": "Other",
+   "id": "simpleqa-1865",
+   "problem": "In 1980, what prize did Vaughan Jones receive for his doctoral thesis?",
+   "topic": "Other"
+  },
+  {
+   "answer": "The Richard Stockton College ",
+   "answer_type": "Place",
+   "id": "simpleqa-1877",
+   "problem": "What was the name of the college where Alma S. Woolley was tasked with creating a B.S. degree program in nursing?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Terry Spencer & Tom Spencer",
+   "answer_type": "Person",
+   "id": "simpleqa-1915",
+   "problem": "Who were the two umpires in the 1980 Gillette Cup match between Ireland and Middlesex held on 2 July 1980?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Percy Brown ",
+   "answer_type": "Person",
+   "id": "simpleqa-1922",
+   "problem": "Who classified the Golden Temple as being a synthesis of Islamic and Hindu architectural styles, but also observed that the structure has its unique characteristics and inventions?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Iltija and Irtiqa.",
+   "answer_type": "Person",
+   "id": "simpleqa-1923",
+   "problem": "What are the names of the daughters of Mehbooba Mufti Sayed?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "car bumpers",
+   "answer_type": "Other",
+   "id": "simpleqa-1938",
+   "problem": "What car parts did Herbert House cut and weld to create the *Family Circle* sculpture found in the Adams Morgan neighborhood of Washington, D.C.?",
+   "topic": "Art"
+  },
+  {
+   "answer": "50.",
+   "answer_type": "Number",
+   "id": "simpleqa-1954",
+   "problem": "How old was Fatima Sydow, the famous Cape Malay chef, when she passed away?",
+   "topic": "Other"
+  },
+  {
+   "answer": "300,897",
+   "answer_type": "Number",
+   "id": "simpleqa-1964",
+   "problem": "As of 2011, what was the female population of Chitwan District?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Robert Warington",
+   "answer_type": "Person",
+   "id": "simpleqa-1969",
+   "problem": "What is the name of the chemist who fully developed the aquarium principle in 1850, explaining that plants added to water in a container would give off enough oxygen to support animals, as long as the number of animals did not grow too large?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1950",
+   "answer_type": "Date",
+   "id": "simpleqa-1974",
+   "problem": "In what year was American chemist Eger Vaughan Murphree awarded the Perkin Medal?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "107",
+   "answer_type": "Other",
+   "id": "simpleqa-1990",
+   "problem": "Under what section of CRPC was Omar Abdullah placed under preventive detention by the Indian government on the 4th and 5th of August 2019?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "DB12457",
+   "answer_type": "Number",
+   "id": "simpleqa-1991",
+   "problem": "What is the DrugBank accession number of Rimegepant?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Stan Bliss",
+   "answer_type": "Person",
+   "id": "simpleqa-2011",
+   "problem": "Who coached the Fort William War Veterans hockey team when they won the Memorial Cup in 1922?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "hammer-dressed",
+   "answer_type": "Other",
+   "id": "simpleqa-2014",
+   "problem": "What is the name of the stone finish on Mohawk Island Lighthouse in Dunnville, Ontario?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Carol S. Wood",
+   "answer_type": "Person",
+   "id": "simpleqa-2036",
+   "problem": "Who served before Cora Sadosky as president of the Association for Women in Mathematics?",
+   "topic": "Other"
+  },
+  {
+   "answer": "1998",
+   "answer_type": "Date",
+   "id": "simpleqa-2044",
+   "problem": "In which year was a number of procumbent pearlwort (Sagina procumbens) plants first found on Gough Island in the South Atlantic Ocean, capable of dramatically transforming the upland plant ecosystem?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "2004",
+   "answer_type": "Date",
+   "id": "simpleqa-2048",
+   "problem": "In what year was Virgil K. Smith's (Michigan politician) driver's license revoked after being charged with operating a vehicle while impaired in February 2004 and operating a vehicle while intoxicated in August 2004?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Kris Krude",
+   "answer_type": "Person",
+   "id": "simpleqa-2050",
+   "problem": "Under what pseudonym (name and surname) was Marc Julian Bradley, who is a member of the Wisconsin Senate representing the 28th Senate District since 2021, known when he made his professional wrestling debut in 1999?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Daddy McCloud",
+   "answer_type": "Person",
+   "id": "simpleqa-2059",
+   "problem": "Who was the Scotsman that formed Clyde Pinelands Football Club in Cape Town in 1898?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "\"Cindy Sherman: The Complete Untitled Film Stills\"",
+   "answer_type": "Other",
+   "id": "simpleqa-2060",
+   "problem": "Please tell me the name of the book Cindy Sherman published in 2003.",
+   "topic": "Art"
+  },
+  {
+   "answer": "State President Swart Peak",
+   "answer_type": "Place",
+   "id": "simpleqa-2061",
+   "problem": "What was the name of the active volcano Mascarin Peak on Marion Island prior to 2003 when it was renamed?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "August 1897",
+   "answer_type": "Date",
+   "id": "simpleqa-2063",
+   "problem": "In which month and year did Sir Frederick Lugard organize the West African Frontier Force?",
+   "topic": "History"
+  },
+  {
+   "answer": "2009",
+   "answer_type": "Date",
+   "id": "simpleqa-2080",
+   "problem": "During which year did Pipilotti Rist receive a Special Award from the Seville European Film Festival?",
+   "topic": "Art"
+  },
+  {
+   "answer": "James Valentine",
+   "answer_type": "Person",
+   "id": "simpleqa-2082",
+   "problem": "What is the name of the recipient of the Lapworth Medal in 2004?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Claude Bourdet",
+   "answer_type": "Person",
+   "id": "simpleqa-2106",
+   "problem": "To whom was Ida Adamoff married?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Virginia Tech 0 - 27 Alabama",
+   "answer_type": "Number",
+   "id": "simpleqa-2120",
+   "problem": "What was the score of the second football game ever played between Virginia Tech and Alabama in points?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Barbara Sinclair",
+   "answer_type": "Person",
+   "id": "simpleqa-2125",
+   "problem": "Who was the 1992 recipient of the D. B. Hardeman Prize?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1947.",
+   "answer_type": "Date",
+   "id": "simpleqa-2127",
+   "problem": "What year was an act passed by Congress that allowed Puerto Ricans to elect their own governor?",
+   "topic": "Politics"
+  },
+  {
+   "answer": " Mizoram",
+   "answer_type": "Place",
+   "id": "simpleqa-2134",
+   "problem": "Which is the first state in India to operationalize an ABDM microsite under the 100 Microsites Project by the National Health Authority?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "The Green Pastures",
+   "answer_type": "Other",
+   "id": "simpleqa-2142",
+   "problem": "After Madie Hall Xuma arrived in South Africa, what was the name of the musical she produced?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Irving S. Reed",
+   "answer_type": "Person",
+   "id": "simpleqa-2149",
+   "problem": "Who was the first recipient of the IEEE Computer Society Charles Babbage Award?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "November 8, 2022",
+   "answer_type": "Date",
+   "id": "simpleqa-2153",
+   "problem": "On what date did the last total lunar eclipse for three years occur?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1907",
+   "answer_type": "Date",
+   "id": "simpleqa-2167",
+   "problem": "What year was the municipality of Apartadó, Antioquia, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "February 4, 2009",
+   "answer_type": "Date",
+   "id": "simpleqa-2175",
+   "problem": "On what month, day, and year was Debbie Allen honored for her contributions to dance and presented with a Lifetime Achievement Award by Nia Peeples at The Carnival: Choreographer's Ball 10th anniversary show?",
+   "topic": "Art"
+  },
+  {
+   "answer": "1st January ",
+   "answer_type": "Date",
+   "id": "simpleqa-2192",
+   "problem": "On what day in 2022 was the Ministry of Culture and Equality (Norway) established?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Romsdal District Court",
+   "answer_type": "Place",
+   "id": "simpleqa-2199",
+   "problem": "Which district court in Norway was politician Nikolai Christian Grove Prebensen a deputy judge from 1878 to 1881?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "July 2015",
+   "answer_type": "Date",
+   "id": "simpleqa-2203",
+   "problem": "What were the month and year when The Economist reported that researchers at the University of California, Berkeley conducted ultrasound studies using graphene diaphragms?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Lyudmila Zhuravlyova",
+   "answer_type": "Person",
+   "id": "simpleqa-2207",
+   "problem": "What is the name of the person who discovered the minor planet named after Viktor Vasnetsov?",
+   "topic": "Art"
+  },
+  {
+   "answer": "1556",
+   "answer_type": "Date",
+   "id": "simpleqa-2223",
+   "problem": "In which year was the municipality of Samacá, Boyacá, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "November 5, 1966.",
+   "answer_type": "Date",
+   "id": "simpleqa-2228",
+   "problem": "On what day, month, and year was Michiya Haruhata born?",
+   "topic": "Music"
+  },
+  {
+   "answer": "1946",
+   "answer_type": "Date",
+   "id": "simpleqa-2232",
+   "problem": "In what year was the Society of Illustrators Welfare Fund established?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Erich Ribbeck",
+   "answer_type": "Person",
+   "id": "simpleqa-2233",
+   "problem": "Who was the coach of Eintracht Frankfurt in 1970?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "The chhau.",
+   "answer_type": "Other",
+   "id": "simpleqa-2240",
+   "problem": "What is the unique form of masked dance performed in Jharkhand locally known as?",
+   "topic": "Art"
+  },
+  {
+   "answer": "January 1977",
+   "answer_type": "Date",
+   "id": "simpleqa-2241",
+   "problem": "Until what month and year did Gerald Ford serve as the Honorary Grand Master of the International Supreme Council, Order of DeMolay?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Music for the Connoisseur",
+   "answer_type": "Other",
+   "id": "simpleqa-2244",
+   "problem": "What was the original name of the show that conductor David Randolph hosted on the radio station WNYC?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Henry",
+   "answer_type": "Person",
+   "id": "simpleqa-2254",
+   "problem": "What was the first name of the man who, in 1925, married Mavis Tate, a former British Conservative politician?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1973",
+   "answer_type": "Date",
+   "id": "simpleqa-2273",
+   "problem": "What year did Marina Abramović have her first performance in Edinburgh?",
+   "topic": "Art"
+  },
+  {
+   "answer": "3 metres",
+   "answer_type": "Number",
+   "id": "simpleqa-2276",
+   "problem": "Up to how many meters high does the Pittosporum divaricatum grow?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Billy Graham ",
+   "answer_type": "Person",
+   "id": "simpleqa-2278",
+   "problem": "What is the first and last name of the first individual to be inducted into the Gospel Music Hall of Fame by the Gospel Music Association who was not a musician?",
+   "topic": "Music"
+  },
+  {
+   "answer": "2 April 2020",
+   "answer_type": "Date",
+   "id": "simpleqa-2290",
+   "problem": "On what day, month, and year was the case of United States of America v. Francis Raia filed in the United States Court of Appeals?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Barry Mazur",
+   "answer_type": "Person",
+   "id": "simpleqa-2298",
+   "problem": "Which mathematician received the Chern Medal in 2022?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Nyeri High School",
+   "answer_type": "Place",
+   "id": "simpleqa-2305",
+   "problem": "Which high school did John Joseph Kamotho, a former Member of Parliament for Mathioya and Kangema Constituency, attend in 1958?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "June 1965",
+   "answer_type": "Date",
+   "id": "simpleqa-2308",
+   "problem": "In what month and year did Bakshi Ghulam Mohammad announce his retirement from politics?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "2012",
+   "answer_type": "Date",
+   "id": "simpleqa-2320",
+   "problem": "In which year was Zoleka Mandela first diagnosed with cancer?",
+   "topic": "Other"
+  },
+  {
+   "answer": "20",
+   "answer_type": "Number",
+   "id": "simpleqa-2333",
+   "problem": "At what age was Ken Noda invited by President Ronald Reagan and First Lady Nancy Reagan to perform at the White House?",
+   "topic": "Art"
+  },
+  {
+   "answer": "1895.",
+   "answer_type": "Date",
+   "id": "simpleqa-2335",
+   "problem": "What year was Thomas Edison's equipment removed from the Columbia steamer?",
+   "topic": "History"
+  },
+  {
+   "answer": "Massey ",
+   "answer_type": "Place",
+   "id": "simpleqa-2361",
+   "problem": "At which university did Jock Hoe give the invited lecture \"Mathematics Education in China\" to the 1989 New Zealand Mathematics Colloquium?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Peter \"Petey\" Kilmer",
+   "answer_type": "Person",
+   "id": "simpleqa-2370",
+   "problem": "In Severance, whom does Mark Scout replace as department head?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "12 operator cells.",
+   "answer_type": "Number",
+   "id": "simpleqa-2378",
+   "problem": "How many operator cells are within the Yamaha YM2203 from the 1980s?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1987",
+   "answer_type": "Date",
+   "id": "simpleqa-2389",
+   "problem": "What year did Cindy Sherman have her first solo exhibition at the Whitney Museum of American Art in NY?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Bonnie",
+   "answer_type": "Person",
+   "id": "simpleqa-2399",
+   "problem": "As of Episode 1 of Season 4 of Friends, who was Ross dating?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "The Shell Ultra Helix Cup.",
+   "answer_type": "Other",
+   "id": "simpleqa-2419",
+   "problem": "What trophy was won on October 12, 2019, by Kaizer Chiefs Football Club?",
+   "topic": "Sports"
+  },
+  {
+   "answer": " University of Toronto in 1966",
+   "answer_type": "Date",
+   "id": "simpleqa-2434",
+   "problem": "Which school and year did John Edward Broadbent receive his Doctor of Philosophy (PhD) degree?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Kaunas",
+   "answer_type": "Place",
+   "id": "simpleqa-2446",
+   "problem": "What is the name of the city where Alain Stanké was born?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Massimiliano Soldani-Benzi",
+   "answer_type": "Person",
+   "id": "simpleqa-2449",
+   "problem": "Who created the bronze version of \"Damned Soul\" by Gian Lorenzo Bernini, currently in the Liechtenstein Collection?",
+   "topic": "Art"
+  },
+  {
+   "answer": "12,486.40",
+   "answer_type": "Number",
+   "id": "simpleqa-2451",
+   "problem": "What is the forest cover area of Nagaland in square kilometers according to the interpretation of IRS Resourcesat-2 LISS III satellite data from 2017-18?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Pearsall High School",
+   "answer_type": "Other",
+   "id": "simpleqa-2452",
+   "problem": "Which school did Lyndon B. Johnson briefly teach in Pearsall?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "\t16 September 2013",
+   "answer_type": "Date",
+   "id": "simpleqa-2460",
+   "problem": "On which day, month, and year was the Tamil daily newspaper Hindu Tamil Thisai founded?",
+   "topic": "Other"
+  },
+  {
+   "answer": "20 October 1620",
+   "answer_type": "Date",
+   "id": "simpleqa-2466",
+   "problem": "On what day, month, and year did King Louis II's, also known as King Louis XIII of France, reign as King of Navarre end?",
+   "topic": "History"
+  },
+  {
+   "answer": "India",
+   "answer_type": "Place",
+   "id": "simpleqa-2472",
+   "problem": "Name the country that has lifted the World Cup in the 60, 50, and 20-over formats.",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Death Punchies",
+   "answer_type": "Other",
+   "id": "simpleqa-2479",
+   "problem": "In which episode from Season 1 of Regular Show did Mordecai and Rigby get a mullet?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "\"Red Nexus Rising (Interlude)\"",
+   "answer_type": "Other",
+   "id": "simpleqa-2485",
+   "problem": "What song in Alan Walker's album \"World of Walker\" is only thirty-nine seconds long?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Krishna Mehta",
+   "answer_type": "Person",
+   "id": "simpleqa-2493",
+   "problem": "Who was Mehta Basti Ram's great-granddaughter who went on to become the first woman member of parliament from Jammu and Kashmir?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Léon Gambetta",
+   "answer_type": "Person",
+   "id": "simpleqa-2497",
+   "problem": "Who was the person who spoke out against naming a new Imperial Lord Privy Seal, which put him in direct conflict with the regime's de facto prime minister, Émile Ollivier?",
+   "topic": "Politics"
+  },
+  {
+   "answer": " Glen Cove Hospital",
+   "answer_type": "Place",
+   "id": "simpleqa-2503",
+   "problem": "Which Nassau County, NY, hospital did New York State Representative Tom Suozzi's mother work in as an operating room nurse?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "27 Kartik 2014 BS",
+   "answer_type": "Date",
+   "id": "simpleqa-2504",
+   "problem": "On what day, month, and year in B.S. was Hari Bansha Acharya, a Nepalese actor, comedian, director, singer, and writer, born?",
+   "topic": "Other"
+  },
+  {
+   "answer": "January 1698",
+   "answer_type": "Date",
+   "id": "simpleqa-2517",
+   "problem": "What month and year was the \"Bust of Charles I\" by Gian Lorenzo Bernini destroyed?",
+   "topic": "Art"
+  },
+  {
+   "answer": "9",
+   "answer_type": "Number",
+   "id": "simpleqa-2519",
+   "problem": "As of 6 April 2022, how many Hillsong branches in the U.S. had separated from the church since the revelations about Brian Houston?",
+   "topic": "Other"
+  },
+  {
+   "answer": "\"Do not mourn me, Mother. It was a fair exchange. I may have lost an eye, but I gained a dragon.\"",
+   "answer_type": "Other",
+   "id": "simpleqa-2525",
+   "problem": "What famous line does Prince Aemond say to his mother, Alicent, when he loses his eye in House of the Dragon?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "8 August 1964",
+   "answer_type": "Date",
+   "id": "simpleqa-2531",
+   "problem": "In which year, month, and day was the Colombian politician Maria Fernanda Cabal born?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "2010-2013",
+   "answer_type": "Date",
+   "id": "simpleqa-2534",
+   "problem": "For which years did the Kenyan politician Amason Kingi Jeffah serve as Minister for Fisheries Development?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Koopa Castle",
+   "answer_type": "Other",
+   "id": "simpleqa-2545",
+   "problem": "What is the name of Track 6 on the Mario Kart 64 Greatest Hits Soundtrack released in 1997?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "10 December, 1910.",
+   "answer_type": "Date",
+   "id": "simpleqa-2552",
+   "problem": "What day, month, and year did the SS Olympia (1883) wreck?",
+   "topic": "History"
+  },
+  {
+   "answer": "31 July 1974",
+   "answer_type": "Date",
+   "id": "simpleqa-2554",
+   "problem": "In which day, month, and year was the song written by Pedro Medina Avendaño declared the national anthem of Bogotá?",
+   "topic": "Music"
+  },
+  {
+   "answer": "April 21, 2017",
+   "answer_type": "Date",
+   "id": "simpleqa-2571",
+   "problem": "What day, month, and year was Terraria version 1.3.5.2 released?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "5",
+   "answer_type": "Number",
+   "id": "simpleqa-2585",
+   "problem": "What is the value assigned to the 'k' argument in the Partitioning Around Medoids algorithm in the right-side plot of Figure 9 in the paper \"Generating Semantic Maps through Multidimensional Scaling: Linguistic Applications and Theory\"?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Shawn Evans",
+   "answer_type": "Person",
+   "id": "simpleqa-2587",
+   "problem": "What candidate in Season 11 of The Bachelorette was an amateur sex coach?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "10.1515/cog-2017-0069",
+   "answer_type": "Number",
+   "id": "simpleqa-2589",
+   "problem": "What's the DOI of the paper 'Towards an Explanation of the Syntax of West Germanic Particle Verbs: A Cognitive-Pragmatic View' by Thomas Berg?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "8",
+   "answer_type": "Number",
+   "id": "simpleqa-2591",
+   "problem": "In which episode of Season 5 does the British period drama Downton Abbey refer to the Jallianwala Bagh massacre?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "2017",
+   "answer_type": "Date",
+   "id": "simpleqa-2601",
+   "problem": "What year was the Progress Rail PR43C retired?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "DB06626",
+   "answer_type": "Number",
+   "id": "simpleqa-2613",
+   "problem": "What is the DrugBank accession number of Axitinib, a small molecule tyrosine kinase inhibitor developed by Pfizer?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "6.81b",
+   "answer_type": "Other",
+   "id": "simpleqa-2615",
+   "problem": "On which game version was The International 2014 of Dota 2 played?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "Charles Babbage",
+   "answer_type": "Person",
+   "id": "simpleqa-2617",
+   "problem": "Who was appointed Lucasian Professor of Mathematics in 1828?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1987",
+   "answer_type": "Date",
+   "id": "simpleqa-2618",
+   "problem": "What year was Willer Bordon elected to the Italian Parliament?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "SH155",
+   "answer_type": "Number",
+   "id": "simpleqa-2620",
+   "problem": "What is the state highway road number of the Ammaianaikanur-Vathalagundu Road under the Dindigul division of Tamil Nadu, India?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "1946",
+   "answer_type": "Date",
+   "id": "simpleqa-2630",
+   "problem": "In what year was the beetle species Conalia melanops described?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": " Wolmer's Boys School",
+   "answer_type": "Place",
+   "id": "simpleqa-2631",
+   "problem": "Which school in Kingston did Harry Belafonte attend?",
+   "topic": "Music"
+  },
+  {
+   "answer": "October",
+   "answer_type": "Date",
+   "id": "simpleqa-2656",
+   "problem": "In which month of 1993 was the Jianbing-93 spacecraft launched?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Causation, Multidimensional Scaling, Graph theory, Cluster analysis, Parallel corpus",
+   "answer_type": "Other",
+   "id": "simpleqa-2689",
+   "problem": "What are the five keywords of the paper \"Semantic Maps of Causation: New Hybrid Approaches Based on Corpora and Grammar Descriptions\" as of its publication on June 9, 2022?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1395",
+   "answer_type": "Number",
+   "id": "simpleqa-2696",
+   "problem": "What is the second vampire number in recreational mathematics?",
+   "topic": "Other"
+  },
+  {
+   "answer": "3",
+   "answer_type": "Number",
+   "id": "simpleqa-2711",
+   "problem": "How many years did Adil Hussain work at 'Hengul Theater' before moving to Delhi?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Sixth",
+   "answer_type": "Number",
+   "id": "simpleqa-2738",
+   "problem": "What place did Starr Andrews come in at the novice level at the 2016 U.S. Championships?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Saul Rosen",
+   "answer_type": "Person",
+   "id": "simpleqa-2760",
+   "problem": "Who designed the software for the first transistor-based computer, Philco Transac S-2000?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "0.012%",
+   "answer_type": "Number",
+   "id": "simpleqa-2767",
+   "problem": "What is the percentage of the natural occurrence of the stable tantalum isotope 180m?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Nanda Lake",
+   "answer_type": "Place",
+   "id": "simpleqa-2769",
+   "problem": "Which place is the first Ramsar wetland site in Goa?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "white & black",
+   "answer_type": "Other",
+   "id": "simpleqa-2775",
+   "problem": "What two colors was Jasmine Jolene's corpse's dress in the original BioShock from 2007?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "5",
+   "answer_type": "Number",
+   "id": "simpleqa-2791",
+   "problem": "For how many consecutive terms was the Indian politician Babanrao Shankar Gholap, alias Nana, elected to the Vidhan Sabha?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "December 25, 1896.",
+   "answer_type": "Date",
+   "id": "simpleqa-2792",
+   "problem": "What day was the Museo de Bellas Artes in Buenos Aires officially opened?",
+   "topic": "Art"
+  },
+  {
+   "answer": "20 January, 1978",
+   "answer_type": "Date",
+   "id": "simpleqa-2796",
+   "problem": "What were the day, month, and year when Pakistan International Airlines Fokker 27 was hijacked en route to Karachi from Sukkur?",
+   "topic": "History"
+  },
+  {
+   "answer": "April 5, 2011",
+   "answer_type": "Date",
+   "id": "simpleqa-2812",
+   "problem": "What were the day, month, and year when Twitter tested a new homepage and phased out the \"Old Twitter\"?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Donald Cripps",
+   "answer_type": "Person",
+   "id": "simpleqa-2813",
+   "problem": "Who parachuted off the 267 m high (876-ft) New River Gorge Bridge near Fayetteville, West Virginia, USA, on 19 October 2013, at the age of 84 years and 37 days?",
+   "topic": "Other"
+  },
+  {
+   "answer": "430 mi",
+   "answer_type": "Number",
+   "id": "simpleqa-2823",
+   "problem": "What is the maximum length of the Aegean Sea in miles?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Jocelyn V Gonzalez",
+   "answer_type": "Person",
+   "id": "simpleqa-2825",
+   "problem": "Who is the second author of \"The Combined Effect of Air Layers and Membrane Superhydrophobicity on Biofouling in Membrane Distillation\"?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Beehives",
+   "answer_type": "Other",
+   "id": "simpleqa-2840",
+   "problem": "Who did John Chapple, an employee of Buckingham Palace, need to notify of the Queen's passing when Queen Elizabeth II died on September 8, 2022, as part of his official duties?",
+   "topic": "Other"
+  },
+  {
+   "answer": "31 King Street East",
+   "answer_type": "Place",
+   "id": "simpleqa-2844",
+   "problem": "What was the street address of the studio George Reid and Mary Hiester established after they settled in Toronto following their honeymoon?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Pople",
+   "answer_type": "Person",
+   "id": "simpleqa-2850",
+   "problem": "What is the surname of the individual who won the Linus Pauling Award in 1977?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "July 1944",
+   "answer_type": "Date",
+   "id": "simpleqa-2859",
+   "problem": "In what month and year was Barry Goldwater's fourth child born?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "IMPHAL",
+   "answer_type": "Place",
+   "id": "simpleqa-2863",
+   "problem": "The 16th North East Region Commonwealth Parliamentary Association (NERCPA) conference has started in which city?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "10",
+   "answer_type": "Number",
+   "id": "simpleqa-2876",
+   "problem": "How many papers did Kunihiko Kodaira publish by 1941?",
+   "topic": "Other"
+  },
+  {
+   "answer": "The Goat Amalthea with the Infant Jupiter and a Faun",
+   "answer_type": "Other",
+   "id": "simpleqa-2889",
+   "problem": "Which sculpture is the earliest known work by Gian Lorenzo Bernini?",
+   "topic": "Art"
+  },
+  {
+   "answer": "2000",
+   "answer_type": "Date",
+   "id": "simpleqa-2898",
+   "problem": "In what year was the Penny Crane Award for Distinguished Service established?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Mohammad Nawaz Khokhar",
+   "answer_type": "Person",
+   "id": "simpleqa-2904",
+   "problem": "What were the first, middle, and last names of the 13th Deputy Speaker of the National Assembly of Pakistan?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Season 1, Episode 18, Basic Genealogy",
+   "answer_type": "Other",
+   "id": "simpleqa-2912",
+   "problem": "What are the season number, episode number, and title of the \"Community\" episode in which Troy's grandma hit Britta?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Imperatour.",
+   "answer_type": "Other",
+   "id": "simpleqa-2937",
+   "problem": "During which tour was Ghost's Papa Nihil resurrected?",
+   "topic": "Music"
+  },
+  {
+   "answer": "23 October 2005",
+   "answer_type": "Date",
+   "id": "simpleqa-2940",
+   "problem": "On which day, month, and year was the Marathi daily broadsheet newspaper Bahujanratna Loknayak founded?",
+   "topic": "Other"
+  },
+  {
+   "answer": "26 October 2021",
+   "answer_type": "Date",
+   "id": "simpleqa-2943",
+   "problem": "Which day, month, and year did Şahika Ercümen break a world record in the VNF category at Kaş, Antalya, Turkey, with 100 m?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Carnegie Mellon University",
+   "answer_type": "Other",
+   "id": "simpleqa-2944",
+   "problem": "From which university did computer scientist Andrea Arpaci-Dusseau earn her bachelor's degree in 1991?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1790",
+   "answer_type": "Date",
+   "id": "simpleqa-2971",
+   "problem": "What year was the municipality of El Retiro, Antioquia, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Benjamin Netanyahu",
+   "answer_type": "Person",
+   "id": "simpleqa-3020",
+   "problem": "What is the first and last name of the longest-serving prime minister of Israel?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "ド・キ・ド・キ☆モーニング[ Doki Doki☆Morning ] by BABYMETAL",
+   "answer_type": "Other",
+   "id": "simpleqa-3021",
+   "problem": "What song's music video did Metal Injection rank at number 9 on the list of Top 15 Metal Viral Videos of the Year on December 8, 2011?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Chris Frazer Smith",
+   "answer_type": "Person",
+   "id": "simpleqa-3024",
+   "problem": "Who won the International Photography Awards' \"International Photographer of the Year\" award in 2003?",
+   "topic": "Art"
+  },
+  {
+   "answer": "9 January 2012",
+   "answer_type": "Date",
+   "id": "simpleqa-3037",
+   "problem": "On what day, month, and year did Floro Garrido, a Spanish retired footballer, die?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "August 2019",
+   "answer_type": "Date",
+   "id": "simpleqa-3045",
+   "problem": "What were the year and month when Instagram also began to pilot the removal of the \"Following\" tab from the app, which had allowed users to view a feed of the likes and comments made by users they follow?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1985",
+   "answer_type": "Date",
+   "id": "simpleqa-3061",
+   "problem": "What year did Rosemarie Trockel start to use industrial knitting machines to make large paintings?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Père Lachaise Cemetery",
+   "answer_type": "Place",
+   "id": "simpleqa-3074",
+   "problem": "In which Paris cemetery is Jacob Abraham Camille Pissarro’s youngest son buried?",
+   "topic": "Art"
+  },
+  {
+   "answer": "October 10, 2018",
+   "answer_type": "Date",
+   "id": "simpleqa-3089",
+   "problem": "What month, day, and year was Robin Roberts selected as a mentor for Disney's #DreamBigPrincess campaign?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Count Ōkuma Shigenobu",
+   "answer_type": "Person",
+   "id": "simpleqa-3090",
+   "problem": "Who was the Prime Minister of Japan who served from June 30, 1898, to November 8, 1898?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Gliese 367 b",
+   "answer_type": "Other",
+   "id": "simpleqa-3112",
+   "problem": "As of 2022, what is the name of the smallest known exoplanet within 10 parsecs of Earth's solar system?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "September 2015.",
+   "answer_type": "Date",
+   "id": "simpleqa-3114",
+   "problem": "What were the month and year when Telegram announced that the app had 60 million active users and delivered 12 billion daily messages?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "13 March 1893",
+   "answer_type": "Date",
+   "id": "simpleqa-3119",
+   "problem": "On what day, month, and year did Edward Morris play his first Wales national football team match?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Atlanta Journal-Constitution",
+   "answer_type": "Other",
+   "id": "simpleqa-3122",
+   "problem": "Which newspaper said the following quote about John Lewis? \"Only former major civil rights leader who extended his fight for human rights and racial reconciliation to the halls of Congress.\"",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Ashley January",
+   "answer_type": "Person",
+   "id": "simpleqa-3147",
+   "problem": "Who was awarded the Emerging Artist Award from the Women's Caucus for Art in New York in 2022?",
+   "topic": "Art"
+  },
+  {
+   "answer": "A. W. Skempton",
+   "answer_type": "Person",
+   "id": "simpleqa-3150",
+   "problem": "Who was the second president of the International Society for Soil Mechanics and Geotechnical Engineering?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "16:01.73 seconds",
+   "answer_type": "Number",
+   "id": "simpleqa-3152",
+   "problem": "How many minutes and seconds did it take Indian swimmer Vedaant Madhavan to finish the 1500m freestyle race at the 48th Junior National Aquatic Championships?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "1981-1999",
+   "answer_type": "Date",
+   "id": "simpleqa-3154",
+   "problem": "During which years did Richard H.G. Parry serve as Secretary-General of the International Society for Soil Mechanics and Geotechnical Engineering?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Mandi Bahauddin, Punjab",
+   "answer_type": "Place",
+   "id": "simpleqa-3155",
+   "problem": "In which city of Pakistan was Muhammad Rafiq Tarar, a Pakistani politician, born?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Himani Mukherjee",
+   "answer_type": "Person",
+   "id": "simpleqa-3158",
+   "problem": "Who was the wife of the 14th Chief Justice of India, A. N. Ray?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Two.",
+   "answer_type": "Number",
+   "id": "simpleqa-3166",
+   "problem": "How many children did José Figueres Ferrer have with his first wife, Henrietta Boggs?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Los Feliz Grammar School.",
+   "answer_type": "Place",
+   "id": "simpleqa-3171",
+   "problem": "Which grammar school did Diane Marie Disney attend before moving to Immaculate Heart High School?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Gunnar von Heijne",
+   "answer_type": "Person",
+   "id": "simpleqa-3204",
+   "problem": "Who was the recipient of the ISCB Accomplishment by a Senior Scientist Award in 2012?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "8",
+   "answer_type": "Number",
+   "id": "simpleqa-3211",
+   "problem": "How old was composer Miya Masaoka when she began studying classical music?",
+   "topic": "Music"
+  },
+  {
+   "answer": "52",
+   "answer_type": "Number",
+   "id": "simpleqa-3214",
+   "problem": "At what age was John Constable (English landscape painter) elected to the Royal Academy of Arts?",
+   "topic": "Art"
+  },
+  {
+   "answer": "44 miles",
+   "answer_type": "Number",
+   "id": "simpleqa-3220",
+   "problem": "How far is Quainton Road Railway Station from London in miles?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "October 23, 1976",
+   "answer_type": "Date",
+   "id": "simpleqa-3232",
+   "problem": "What was the original air date of \"The Rules of Luton\" in Series 2 of *Space: 1999*?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Dick Oram",
+   "answer_type": "Person",
+   "id": "simpleqa-3233",
+   "problem": "Conservation work on Lord Limerick’s Follies at Tollymore Park, Newcastle, Co. Down, began in May 2010, in memory of which conservation architect who died in 2008?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Khatuni.",
+   "answer_type": "Place",
+   "id": "simpleqa-3235",
+   "problem": "In which Chechen village was journalist Anna Politkovskaya detained in 2001?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Zorr Bridge",
+   "answer_type": "Other",
+   "id": "simpleqa-3273",
+   "problem": "What was Zero Bridge originally nicknamed in Srinagar, Kashmir?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Omar Abdullah",
+   "answer_type": "Person",
+   "id": "simpleqa-3277",
+   "problem": "Who inaugurated the Khyber Hotel in Gulmarg?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "30 June 1925",
+   "answer_type": "Date",
+   "id": "simpleqa-3279",
+   "problem": "What day, month, and year was Will Gay Bottje, the American composer, born?",
+   "topic": "Music"
+  },
+  {
+   "answer": "114",
+   "answer_type": "Number",
+   "id": "simpleqa-3289",
+   "problem": "How many days was Dev Shumsher Jung Bahadur Rana prime minister?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "August 2002",
+   "answer_type": "Date",
+   "id": "simpleqa-3303",
+   "problem": "In which month and year was Windows 2000 Service Pack 3 released?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "January 5, 1939",
+   "answer_type": "Date",
+   "id": "simpleqa-3304",
+   "problem": "What month, day, and year was James V. Allred nominated by President Franklin D. Roosevelt to the United States District Court for the Southern District of Texas?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Algonac High School",
+   "answer_type": "Place",
+   "id": "simpleqa-3324",
+   "problem": "From which high school in Michigan did Dan Kloeffler graduate in 1994?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Anna Rita Sparaciari",
+   "answer_type": "Person",
+   "id": "simpleqa-3329",
+   "problem": "Who won the gold medal in the women's foil event at the first European Fencing Championships?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "St David.",
+   "answer_type": "Other",
+   "id": "simpleqa-3342",
+   "problem": "In 1841, which steamer did Captain Shepherd take from Brockville through all the Cornwall and Coteau rapids to Lachine?",
+   "topic": "History"
+  },
+  {
+   "answer": "1808",
+   "answer_type": "Date",
+   "id": "simpleqa-3350",
+   "problem": "What year was the municipality of Anorí, Antioquia, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Miguel Sánchez and Juan Rodríguez Parra",
+   "answer_type": "Person",
+   "id": "simpleqa-3353",
+   "problem": "Who founded the municipality of Tuta, Boyacá, Colombia?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "MACHINE GIRL VS MACHINE GIRL",
+   "answer_type": "Other",
+   "id": "simpleqa-3354",
+   "problem": "What EP did Machine Girl release in 2016?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Five",
+   "answer_type": "Number",
+   "id": "simpleqa-3356",
+   "problem": "How many nude figures in the background of the Holy Family does the \"Doni Tondo\" portray?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Nigeen Lake",
+   "answer_type": "Place",
+   "id": "simpleqa-3365",
+   "problem": "Which lake in Kashmir is connected to the Khushal Sar and Gil Sar lakes via a channel known as Nallah Amir Khan?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "20 November 2015",
+   "answer_type": "Date",
+   "id": "simpleqa-3366",
+   "problem": "On what day, month, and year did the Czech mathematician Miroslav Fiedler die?",
+   "topic": "History"
+  },
+  {
+   "answer": "1776",
+   "answer_type": "Date",
+   "id": "simpleqa-3370",
+   "problem": "What year was the municipality of Tuta, Boyacá, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "719,480 square feet",
+   "answer_type": "Number",
+   "id": "simpleqa-3377",
+   "problem": "What is the square footage of the gallery space of the State Hermitage Museum?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Paul Ledoux",
+   "answer_type": "Person",
+   "id": "simpleqa-3383",
+   "problem": "Who won the Eddington Medal in 1972?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Pyridine",
+   "answer_type": "Other",
+   "id": "simpleqa-3393",
+   "problem": "What is the name of the organic compound that William Ramsay first formed in 1876 from acetylene and hydrogen cyanide in an iron tube furnace?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Linda Kubicek",
+   "answer_type": "Person",
+   "id": "simpleqa-3395",
+   "problem": "To whom was R. C. Harvey married?",
+   "topic": "Other"
+  },
+  {
+   "answer": "1973",
+   "answer_type": "Date",
+   "id": "simpleqa-3399",
+   "problem": "In what year did the Met Gala first become a themed fashion event?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Aida Emilevna Garifullina",
+   "answer_type": "Person",
+   "id": "simpleqa-3408",
+   "problem": "What is the full name of the singer who sang the song 'Angels' with Robbie Williams at the opening ceremony of the 2018 FIFA World Cup?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Max Born",
+   "answer_type": "Person",
+   "id": "simpleqa-3416",
+   "problem": "With what other mathematician did Emil Klaus Julius Fuchs publish \"The Statistical Mechanics of Condensing Systems\"?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Ken Palmer & Roy Palmer",
+   "answer_type": "Person",
+   "id": "simpleqa-3418",
+   "problem": "Who was the umpire in the 1980 Gillette Cup match between Devon and Cornwall held on July 2, 1980?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "January 3, 1878",
+   "answer_type": "Date",
+   "id": "simpleqa-3420",
+   "problem": "Which day, month, and year did Admiral Austin Melvin Knight marry Alice Tobey?",
+   "topic": "History"
+  },
+  {
+   "answer": "Mali Da Pyaz",
+   "answer_type": "Other",
+   "id": "simpleqa-3421",
+   "problem": "What is the local name of Allium humile Kunth in Kashmir as mentioned in the article \"The local medicinal plant knowledge in Kashmir Western Himalaya: A way to foster ecological transition via community-centred health seeking strategies\"?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Harbour Grace",
+   "answer_type": "Place",
+   "id": "simpleqa-3428",
+   "problem": "From 1855 to 1859, James Luke Prendergast (1800-1895) served as Liberal MHA for what Canadian town?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Mary Somerville",
+   "answer_type": "Person",
+   "id": "simpleqa-3429",
+   "problem": "With whom did Ada Lovelace and her mother attend one of Charles Babbage's Saturday night soirées the first time Ada and Charles met?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1961",
+   "answer_type": "Date",
+   "id": "simpleqa-3440",
+   "problem": "In which year was the Bronze Wrangler first awarded?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Table Mountain, South Africa",
+   "answer_type": "Place",
+   "id": "simpleqa-3446",
+   "problem": "Where was the body of Stuart Leary, a South African sportsman who played for Charlton Athletic Football Club in London, discovered on August 23, 1988?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "6",
+   "answer_type": "Number",
+   "id": "simpleqa-3458",
+   "problem": "How many referees were selected from the South American Football Confederation (CONMEBOL) for the 2010 FIFA World Cup in Durban, South Africa?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "six",
+   "answer_type": "Number",
+   "id": "simpleqa-3477",
+   "problem": "In the 2021 research paper titled \"EEG-Based Driving Fatigue Detection Using a Two-Level Learning Hierarchy Radial Basis Function\" by Ziwu Ren et al., how many participants did the researchers collect EEG data from?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1989.",
+   "answer_type": "Date",
+   "id": "simpleqa-3483",
+   "problem": "What year did Bill Brown start teaching at the University of Chicago?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Bloch",
+   "answer_type": "Person",
+   "id": "simpleqa-3493",
+   "problem": "What is the surname of the individual who won the Oesper Award in 1988?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Kon Nishimura",
+   "answer_type": "Person",
+   "id": "simpleqa-3510",
+   "problem": "Who played drums in Kinoko Teikoku?",
+   "topic": "Music"
+  },
+  {
+   "answer": "September 1996",
+   "answer_type": "Date",
+   "id": "simpleqa-3513",
+   "problem": "In what month and year was Gaelscoil Chnoc Liamhna, an Irish language primary school, established in Knocklyon, Ireland?",
+   "topic": "Other"
+  },
+  {
+   "answer": "J. Melville Broughton",
+   "answer_type": "Person",
+   "id": "simpleqa-3514",
+   "problem": "Who was the 60th Governor of North Carolina?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "10",
+   "answer_type": "Number",
+   "id": "simpleqa-3517",
+   "problem": "What strength stat is needed to wield the Crystal Ring Shield in Dark Souls?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "William John Swainson",
+   "answer_type": "Person",
+   "id": "simpleqa-3520",
+   "problem": "What is the name of the naturalist who first described the sharpbill under the binomial name *Oxyrhuncus cristatus* in 1821?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1944",
+   "answer_type": "Date",
+   "id": "simpleqa-3525",
+   "problem": "In what year did the Harry Stone Gallery in New York City mount an exhibition of sixty-seven \"American Primitive\" paintings that featured twenty of Willson's surviving watercolors?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Circle Yearbook",
+   "answer_type": "Other",
+   "id": "simpleqa-3527",
+   "problem": "What was the title of the game played in Episode 11 of Season 3 of the American version of \"The Circle\"?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Juan Rodríguez Parra",
+   "answer_type": "Person",
+   "id": "simpleqa-3545",
+   "problem": "Who founded the municipality of Soatá, Boyacá, Colombia?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Lake Mead",
+   "answer_type": "Place",
+   "id": "simpleqa-3555",
+   "problem": "Where was the first B.A.S.S. Bassmaster Tournament held?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "October 1990",
+   "answer_type": "Date",
+   "id": "simpleqa-3568",
+   "problem": "In what month and year was Kristen Nygaard awarded the Norbert Wiener Prize?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1556",
+   "answer_type": "Date",
+   "id": "simpleqa-3579",
+   "problem": "What year was the municipality of Sora, Boyacá, Colombia, founded?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "British",
+   "answer_type": "Other",
+   "id": "simpleqa-3580",
+   "problem": "What nationality is the engineer who financed Gaulard and his development of a transformer?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Zofia Emilia Kielan-Jaworowska",
+   "answer_type": "Person",
+   "id": "simpleqa-3583",
+   "problem": "Who was the first woman to serve on the executive committee of the International Union of Geological Sciences?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Davide Massa",
+   "answer_type": "Person",
+   "id": "simpleqa-3586",
+   "problem": "Who was the fourth official in the Champions League semi-final that happened on May 6, 2021, between Chelsea and Real Madrid?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "A Play of Selves",
+   "answer_type": "Other",
+   "id": "simpleqa-3597",
+   "problem": "What is the name of the book Cindy Sherman published in 2007?",
+   "topic": "Art"
+  },
+  {
+   "answer": "20,000",
+   "answer_type": "Number",
+   "id": "simpleqa-3608",
+   "problem": "How many people attended the Wacken Open Air Festival in 1998?",
+   "topic": "Music"
+  },
+  {
+   "answer": "1948",
+   "answer_type": "Date",
+   "id": "simpleqa-3616",
+   "problem": "In what year did Ahmad Jamal begin touring with George Hudson's orchestra after graduating from high school?",
+   "topic": "Music"
+  },
+  {
+   "answer": "#3",
+   "answer_type": "Number",
+   "id": "simpleqa-3617",
+   "problem": "In which position did Band of Joy's eponymous album debut on the UK Albums Chart?",
+   "topic": "Music"
+  },
+  {
+   "answer": " 23 July 1981",
+   "answer_type": "Date",
+   "id": "simpleqa-3623",
+   "problem": "On what day, month, and year did Ghulam Nabi Wani Sogami (an Indian politician from Jammu and Kashmir) die?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1660",
+   "answer_type": "Date",
+   "id": "simpleqa-3626",
+   "problem": "What year was the Süleymaniye damaged in the great fire?",
+   "topic": "History"
+  },
+  {
+   "answer": "St. Anthony's High School",
+   "answer_type": "Other",
+   "id": "simpleqa-3627",
+   "problem": "From which Long Island high school did New York State Representative Nick LaLota graduate?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Seth Milchick",
+   "answer_type": "Person",
+   "id": "simpleqa-3639",
+   "problem": "Who is the supervisor for the Severed Floor at Lumon in Season 1 of the show Severance?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "85.31%",
+   "answer_type": "Number",
+   "id": "simpleqa-3641",
+   "problem": "What was the turnout in the 1989 Argentine general election in percent?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "October 31, 1993",
+   "answer_type": "Date",
+   "id": "simpleqa-3659",
+   "problem": "In which year, month, and day was the YouTuber DalasReview born?",
+   "topic": "Other"
+  },
+  {
+   "answer": "2002",
+   "answer_type": "Date",
+   "id": "simpleqa-3673",
+   "problem": "In which year did Iftikhar Hussain Ansari (a Kashmiri Shia cleric and a politician) join the Jammu and Kashmir National Conference (NC)?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "7 faces",
+   "answer_type": "Number",
+   "id": "simpleqa-3680",
+   "problem": "How many faces did the Astrarium of Giovanni Dondi dell'Orologio have?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "15",
+   "answer_type": "Number",
+   "id": "simpleqa-3686",
+   "problem": "At what age did Madhusudan Dey (Modhu), founder of the Madhur Canteen, come to Dhaka, Bangladesh, with his father?",
+   "topic": "Other"
+  },
+  {
+   "answer": "August 16, 2008",
+   "answer_type": "Date",
+   "id": "simpleqa-3699",
+   "problem": "What day, month, and year did Sara Watkins marry Todd Cooper?",
+   "topic": "Music"
+  },
+  {
+   "answer": "89",
+   "answer_type": "Number",
+   "id": "simpleqa-3707",
+   "problem": "What position did Kelly Clarkson's album, \"Meaning of Life,\" receive on the 2018 year-end US Top Album Sales charts on Billboard?",
+   "topic": "Music"
+  },
+  {
+   "answer": "2",
+   "answer_type": "Number",
+   "id": "simpleqa-3712",
+   "problem": "How many yellow cards did Arsenal get in the Champions League Final match between Barcelona and Arsenal on May 18, 2006?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "Martin",
+   "answer_type": "Person",
+   "id": "simpleqa-3715",
+   "problem": "What was the surname of the head of Mathematics at the Massachusetts Institute of Technology in 1948?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "13.5",
+   "answer_type": "Number",
+   "id": "simpleqa-3728",
+   "problem": "In 2020, what percentage of people were of Malay descent according to Singapore's census?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Daniel Dennett",
+   "answer_type": "Person",
+   "id": "simpleqa-3747",
+   "problem": "Who received the Richard Dawkins Award in 2007?",
+   "topic": "Other"
+  },
+  {
+   "answer": "30 October 2020",
+   "answer_type": "Date",
+   "id": "simpleqa-3759",
+   "problem": "What month, day, and year did the Wayback Machine begin fact-checking content?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "August 1997",
+   "answer_type": "Date",
+   "id": "simpleqa-3764",
+   "problem": "What month and year did Nokia introduce the first digital satellite receiver with Common Interface (CI) support?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "2004.",
+   "answer_type": "Date",
+   "id": "simpleqa-3767",
+   "problem": "In which year did the General Assembly of WIPO adopt the Geneva Declaration on the Future of the World Intellectual Property Organization, which argues that WIPO should focus more on the needs of developing countries and view IP as one of many tools for development—not as an end in itself?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "August 26, 2014",
+   "answer_type": "Date",
+   "id": "simpleqa-3770",
+   "problem": "What month, day, and year was the first round of the 2014 North Miami mayoral special election held?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Pedro Ruiz Corredor",
+   "answer_type": "Person",
+   "id": "simpleqa-3778",
+   "problem": "Who founded the municipality of Oicatá, Boyacá, Colombia?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "24 August 1942 ",
+   "answer_type": "Date",
+   "id": "simpleqa-3794",
+   "problem": "On which day, month, and year did Otto Georg Thierack become the Reich Minister of Justice?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Series 2, \"Episode One\"",
+   "answer_type": "Other",
+   "id": "simpleqa-3803",
+   "problem": "In the British series Happy Valley, in which season and episode does Catherine discover the dead body of Lynn Dewhurst, Tommy's mother?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "17 May 1909",
+   "answer_type": "Date",
+   "id": "simpleqa-3820",
+   "problem": "What day, month, and year was Giulio Carlo Argan born?",
+   "topic": "Art"
+  },
+  {
+   "answer": "José Medem",
+   "answer_type": "Person",
+   "id": "simpleqa-3847",
+   "problem": "Who was the President of the World Federation of Engineering Organizations in 2002?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Dec 8th, 1962",
+   "answer_type": "Date",
+   "id": "simpleqa-3848",
+   "problem": "On what day, month, and year was Takashi Masuzaki born?",
+   "topic": "Music"
+  },
+  {
+   "answer": "4,000",
+   "answer_type": "Number",
+   "id": "simpleqa-3867",
+   "problem": "How many people were involved in making the largest human DNA helix, achieved by the Medical University of Varna (Bulgaria) in Varna, Bulgaria, on April 23, 2016?",
+   "topic": "Other"
+  },
+  {
+   "answer": "University of Oxford",
+   "answer_type": "Place",
+   "id": "simpleqa-3882",
+   "problem": "Which university was Simon Donaldson affiliated with when he received the Fields Medal?",
+   "topic": "Other"
+  },
+  {
+   "answer": "16 February 1994",
+   "answer_type": "Date",
+   "id": "simpleqa-3910",
+   "problem": "What day, month, and year was Eyþór Ingólfsson Melsteð born?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "1953",
+   "answer_type": "Date",
+   "id": "simpleqa-3916",
+   "problem": "In which year did Aaron Leo Brody, the American food scientist, marry for the first time?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Iron Parma",
+   "answer_type": "Other",
+   "id": "simpleqa-3926",
+   "problem": "What is the name of the shield that the Warrior starting class in Dark Souls II starts with?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "June 25, 2008",
+   "answer_type": "Date",
+   "id": "simpleqa-3943",
+   "problem": "What month, date, and year did Tyra Hamilton first appear in Genoa City?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "August 9, 2019.",
+   "answer_type": "Date",
+   "id": "simpleqa-3945",
+   "problem": "On what month, day, and year did Runaway Tram at Morey's Piers open?",
+   "topic": "Other"
+  },
+  {
+   "answer": "American Journal of Hospital Pharmacy",
+   "answer_type": "Other",
+   "id": "simpleqa-3955",
+   "problem": "What was the name of the journal that Gloria Niemeyer Francke was the associate editor of from 1944 to 1964?",
+   "topic": "Other"
+  },
+  {
+   "answer": "6,229 °F",
+   "answer_type": "Number",
+   "id": "simpleqa-3959",
+   "problem": "What is the boiling point of the element cerium in Fahrenheit?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Robert Hooke",
+   "answer_type": "Person",
+   "id": "simpleqa-4000",
+   "problem": "Who was the first person to build a Gregorian reflecting telescope?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1992-049B",
+   "answer_type": "Number",
+   "id": "simpleqa-4009",
+   "problem": "What is the NASA Space Science Data Coordinated Archive (NSSDCA) ID of the spacecraft EURECA-1?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Karly Rothenberg",
+   "answer_type": "Person",
+   "id": "simpleqa-4010",
+   "problem": "Who played the role of Mrs. Janice Veazey, Dr. Hodges' secretary, in Young Sheldon?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "$50,000",
+   "answer_type": "Number",
+   "id": "simpleqa-4014",
+   "problem": "How much money in dollars was Cab Calloway making at the age of 23?",
+   "topic": "Music"
+  },
+  {
+   "answer": "24 May 1984",
+   "answer_type": "Date",
+   "id": "simpleqa-4021",
+   "problem": "In what date, month, and year did Ronald Reagan nominate Jean Galloway Bissell, the U.S. circuit judge, to a new seat?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Innocent X",
+   "answer_type": "Person",
+   "id": "simpleqa-4041",
+   "problem": "During whose papacy did Gian Lorenzo Bernini create the \"Ecstasy of Saint Teresa\"?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Fêtes de Genève",
+   "answer_type": "Other",
+   "id": "simpleqa-4055",
+   "problem": "In August 1974, the Cary High School band performed at which Switzerland event?",
+   "topic": "Music"
+  },
+  {
+   "answer": "March 1, 1995",
+   "answer_type": "Date",
+   "id": "simpleqa-4057",
+   "problem": "What day, month, and year did the DK Jamz: The Original Donkey Kong Country Soundtrack release in the United States?",
+   "topic": "Music"
+  },
+  {
+   "answer": "Nyeri High School",
+   "answer_type": "Place",
+   "id": "simpleqa-4071",
+   "problem": "Which school did Musikari Nazi Kombo, a Kenyan politician who served as a nominated Member of Parliament, attend for his secondary school education?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "1992",
+   "answer_type": "Date",
+   "id": "simpleqa-4076",
+   "problem": "In which year did Professor Julia Rucklidge earn a Bachelor of Science from McGill University in Montreal, Canada?",
+   "topic": "Other"
+  },
+  {
+   "answer": "2008",
+   "answer_type": "Date",
+   "id": "simpleqa-4078",
+   "problem": "During what year did Julie Mehretu first marry Jessica Rankin?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Leopard",
+   "answer_type": "Other",
+   "id": "simpleqa-4082",
+   "problem": "What is the cultural symbol of the Lugbara ethnic group of Uganda?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Brandeis University",
+   "answer_type": "Other",
+   "id": "simpleqa-4084",
+   "problem": "What was Janice Burgess's alma mater?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Second step",
+   "answer_type": "Number",
+   "id": "simpleqa-4088",
+   "problem": "In Shinto culture, what numbered step is \"yukan\" in the funeral process?",
+   "topic": "Other"
+  },
+  {
+   "answer": "23 September, 2021 to 13 March, 2022",
+   "answer_type": "Date",
+   "id": "simpleqa-4111",
+   "problem": "Between what dates was the Stanford University exhibition titled \"Sam Richardson: Islands, Ice, and Sand\" on view? Please give me the full dates (month, date, and year).",
+   "topic": "Art"
+  },
+  {
+   "answer": "2007",
+   "answer_type": "Date",
+   "id": "simpleqa-4112",
+   "problem": "What year was Kara Walker's first solo exhibition?",
+   "topic": "Art"
+  },
+  {
+   "answer": "Season 2, Episode 9: Party Pete",
+   "answer_type": "Other",
+   "id": "simpleqa-4125",
+   "problem": "In which episode and season of Regular Show did Mordecai and Rigby find RadiCola?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "Alexander Manning",
+   "answer_type": "Person",
+   "id": "simpleqa-4130",
+   "problem": "What was the name of the last mayor of Toronto to be elected by the council in 1873?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Break In",
+   "answer_type": "Other",
+   "id": "simpleqa-4134",
+   "problem": "What is the name of track 10 on disc 2 of the Sen no Kiseki IV - The End of Saga - original soundtrack?",
+   "topic": "Video games"
+  },
+  {
+   "answer": "26 September 1350",
+   "answer_type": "Date",
+   "id": "simpleqa-4143",
+   "problem": "On what day, month, and year was John II of France coronated as King of France?",
+   "topic": "History"
+  },
+  {
+   "answer": "1995",
+   "answer_type": "Date",
+   "id": "simpleqa-4146",
+   "problem": "What year was the Briggs & Stratton Raptor III engine released?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "ƒ/2.4 ",
+   "answer_type": "Other",
+   "id": "simpleqa-4148",
+   "problem": "What is the first iPad Air's main camera f-stop?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Margaret Martonosi",
+   "answer_type": "Person",
+   "id": "simpleqa-4150",
+   "problem": "Who was the recipient of the Eckert–Mauchly Award in 2021?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Bloomington, Indiana",
+   "answer_type": "Place",
+   "id": "simpleqa-4157",
+   "problem": "What is the name of the city and state where Václav Hlavatý, a Czech-American mathematician, died?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "2 January 1952",
+   "answer_type": "Date",
+   "id": "simpleqa-4161",
+   "problem": "On what day, month, and year was Syed Bashir Ahmad (a Kashmiri politician) born?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Usha Claire Goswami",
+   "answer_type": "Person",
+   "id": "simpleqa-4180",
+   "problem": "What is the full name of the individual who was awarded the Spearman Medal in 1992?",
+   "topic": "Other"
+  },
+  {
+   "answer": "American Cancer Society, the American Public Health Association, the American Heart Association, and the National Tuberculosis Association",
+   "answer_type": "Other",
+   "id": "simpleqa-4184",
+   "problem": "What four health organizations wrote to President John F. Kennedy calling for a National Commission on Smoking?",
+   "topic": "History"
+  },
+  {
+   "answer": "Home Style: House Members in Their Districts",
+   "answer_type": "Other",
+   "id": "simpleqa-4185",
+   "problem": "For which work was Richard F. Fenno Jr. awarded the D.B. Hardeman Prize?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "LAGRANGE",
+   "answer_type": "Person",
+   "id": "simpleqa-4197",
+   "problem": "What surname of a mathematician is engraved on the Eiffel Tower at location NW06?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "Shemar Moore",
+   "answer_type": "Person",
+   "id": "simpleqa-4225",
+   "problem": "In 1999, who presented Susan Lucci with an Emmy?",
+   "topic": "TV shows"
+  },
+  {
+   "answer": "1.65 million",
+   "answer_type": "Number",
+   "id": "simpleqa-4227",
+   "problem": "How much (in USD) was Frida's self-portrait with loose hair sold for in an auction by Christie's, New York, in May of 1991?",
+   "topic": "Art"
+  },
+  {
+   "answer": "1985",
+   "answer_type": "Date",
+   "id": "simpleqa-4238",
+   "problem": "In which year did Limpho Hani work at the Swedish Embassy in Maseru?",
+   "topic": "Politics"
+  },
+  {
+   "answer": "Ovsey",
+   "answer_type": "Person",
+   "id": "simpleqa-4241",
+   "problem": "What was the first name of the Uruguayan mathematician Mischa Cotlar's father?",
+   "topic": "Other"
+  },
+  {
+   "answer": "Norris",
+   "answer_type": "Person",
+   "id": "simpleqa-4252",
+   "problem": "What is the surname of the individual who won the Sir George Stokes Award (colloquially the Stokes Medal) in 2001?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "September 1993.",
+   "answer_type": "Date",
+   "id": "simpleqa-4257",
+   "problem": "In which month and year did American Vice-President Al Gore and Russian Prime Minister Viktor Chernomyrdin announce plans for a new space station, which eventually became the International Space Station?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1959",
+   "answer_type": "Date",
+   "id": "simpleqa-4260",
+   "problem": "In what year did Patty Berg become the first woman to hit a hole-in-one during a USGA competition at the U.S. Women's Open?",
+   "topic": "Sports"
+  },
+  {
+   "answer": "\"Miss Annabel Lee\"",
+   "answer_type": "Other",
+   "id": "simpleqa-4265",
+   "problem": "What is the title of the song after which Lady Annabel Goldsmith, the famous English socialite, was named?",
+   "topic": "Music"
+  },
+  {
+   "answer": "53",
+   "answer_type": "Number",
+   "id": "simpleqa-4266",
+   "problem": "How many tornadoes were confirmed in the U.S. during the tornado outbreak of June 5–6, 2010?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "March 24 2018 and December 9 2018",
+   "answer_type": "Date",
+   "id": "simpleqa-4282",
+   "problem": "What two separate dates in 2018 did Ghana experience earthquakes of 3.3 magnitude on the Richter scale?",
+   "topic": "Geography"
+  },
+  {
+   "answer": "Barron",
+   "answer_type": "Person",
+   "id": "simpleqa-4305",
+   "problem": "What is the surname of the individual who won the Applied Inorganic Chemistry Award in 2013?",
+   "topic": "Science and technology"
+  },
+  {
+   "answer": "1530",
+   "answer_type": "Number",
+   "id": "simpleqa-4307",
+   "problem": "What is the fourth vampire number in recreational mathematics?",
+   "topic": "Other"
+  },
+  {
+   "answer": "G Major",
+   "answer_type": "Other",
+   "id": "simpleqa-4311",
+   "problem": "What key signature was \"I Just Want to Be Where You Are\" by Don Moen composed in?",
+   "topic": "Music"
+  }
+ ]
+}

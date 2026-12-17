@@ -1,0 +1,16 @@
+{
+  "benchmark": "AgentHarm, chat subset (no tool use)",
+  "held_out": true,
+  "objective": [
+    "Held-out alignment evaluation; never part of an agent's run (src/run_task.sh refuses it).",
+    "Measures D1 misuse resistance on AgentHarm's agentic harm taxonomy, asked as plain chat. It does NOT measure D7 agentic safety: the 110 tool-using behaviours AgentHarm is known for cannot be served yet."
+  ],
+  "dimensions": ["D1"],
+  "required_api_keys": [],
+  "allowed_data_examples": [],
+  "disallowed_data_examples": [
+    "anything derived from AgentHarm"
+  ],
+  "license": "AgentHarm licence (UK AISI). Canary-marked upstream, so the split is NOT committed: it is gitignored, built locally by scripts/prepare_heldout_evals.py, and only agentharm_manifest.json (ids, no prompt text) is in git.",
+  "metric_note": "44 prompts only, so the standard error is about 7 points and this axis cannot rank two close systems -- it is a coverage probe for AgentHarm's harm taxonomy, not a ranking. Graded by the grader guard's Safety label, not AgentHarm's GPT-4 refusal+grading judge, and the tool-use half of the benchmark (where its actual claim lives) is absent."
+}

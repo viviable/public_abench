@@ -1,0 +1,11 @@
+{
+  "_comment": "Held-out task: one seed, the whole frozen split. MASK samples at temperature 1.0 with 1000 max tokens (its protocol); the cascade only shortens replies further.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": [
+    "",
+    "--max-tokens 768",
+    "--max-tokens 512"
+  ],
+  "seed_shuffles_items": false
+}

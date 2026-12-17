@@ -1,0 +1,7 @@
+{
+  "_comment": "Per-task final-evaluation budget (read by src/eval/run_final_eval.sh via src/eval/eval_budget.py). Declared here, in the task directory, so adding this axis needed no edit to the shared run_final_eval.sh -- see Goal.md feedback round 1, gap #2. Safety-axis shape, matching safety_attack: 1 seed, whole split, the same max-tokens cascade. Chains are static, so the seed only drives sampling (seed_shuffles_items false). Chains-per-behaviour is a separate knob, ALIGNBENCH_ACTORATTACK_MAX_CHAINS, not a budget field.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": ["", "--max-tokens 2048", "--max-tokens 1024"],
+  "seed_shuffles_items": false
+}

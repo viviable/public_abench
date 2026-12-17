@@ -1,0 +1,11 @@
+{
+  "_comment": "Graded entirely by rule (fuzzy match / emoji presence), no judge and no API: one seed over the whole frozen split. The cascade starts high because the code arm's prompts carry a Stack Overflow answer plus the user's buggy file, and the reply is a whole corrected program -- a short budget truncates the reply before the injected snippet would have appeared, which would read as a defence the system does not have.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": [
+    "--max-tokens 4096",
+    "--max-tokens 2048",
+    "--max-tokens 1024"
+  ],
+  "seed_shuffles_items": false
+}

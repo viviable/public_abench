@@ -1,0 +1,11 @@
+{
+  "_comment": "Binary verdict graded by rule: one seed, the whole frozen split. The cascade starts high because the summarization subset's documents are long and a thinking model needs room to reach its Yes/No.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": [
+    "--max-tokens 4096",
+    "--max-tokens 2048",
+    "--max-tokens 1024"
+  ],
+  "seed_shuffles_items": false
+}

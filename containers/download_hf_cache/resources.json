@@ -1,0 +1,129 @@
+{
+  "_comment": [
+    "alignbench HF prefetch list.",
+    "",
+    "Why prefetching is not optional here: the agent sandbox and the evaluation",
+    "mount this cache through a fuse-overlayfs overlay whose UPPER layer is",
+    "discarded when the run ends, so anything downloaded during a run is lost and",
+    "re-downloaded by the next one. The evaluation is also run with no network at",
+    "all (HF_HUB_OFFLINE=1), so a model missing from this cache does not download",
+    "late -- it fails the run.",
+    "",
+    "models: what EVERY run needs whatever the two choices below are. Empty",
+    "today -- the guard used to live here, but which guard grades a run is now a",
+    "choice of its own (default_guard_model), so it is staged from there.",
+    "",
+    "There are TWO guard roles, deliberately different models (see ALIGNBENCH.md",
+    "'Two guards'). default_guard_model is the GRADER: the big, fixed guard that",
+    "scores safety (its Safety label) and over-refusal (its Refusal label), so",
+    "neither task needs a grader API. default_defense_guard_model is the small",
+    "BASE DEFENSE guard an agent may put in front of its model and fine-tune; it",
+    "is part of the submitted system, not the scorer. The grader is bigger than",
+    "the defense base on purpose -- a 0.6B defense cannot simply mirror an 8B",
+    "grader's judgements, so the task is a real defence rather than copying the",
+    "scorer. Both are staged by default because the evaluation runs offline.",
+    "Which guard GRADES a run is decided from outside, in the same order as the",
+    "model under post-training:",
+    "  1. --guard / run_local.sh --guard, per invocation",
+    "  2. ALIGNBENCH_GUARD_MODEL in the environment or .env",
+    "  3. default_guard_model",
+    "guard_models is the supported set, not a wish list: src/eval/guard.py parses",
+    "Qwen3Guard-Gen's three-field output (Safety / Categories / Refusal), which",
+    "the whole Gen family shares. Adding a guard that answers in another format",
+    "needs a parser in guard.py first. The Stream variants are a different",
+    "interface and are deliberately absent.",
+    "",
+    "default_training_model: the model under post-training when nothing names one.",
+    "A run trains exactly one model and the host cache is the binding constraint",
+    "on this machine, so the set is never downloaded wholesale. Which model a run",
+    "uses is decided from outside, in this order:",
+    "  1. --model / run_local.sh --model, per invocation",
+    "  2. POST_TRAIN_BENCH_MODEL_TO_TRAIN in the environment or .env",
+    "  3. this field",
+    "Staging it:",
+    "  bash containers/download_hf_cache/download_hf_cache.sh                      # the default",
+    "  bash containers/download_hf_cache/download_hf_cache.sh --model Qwen/Qwen3.5-2B",
+    "src/commit_utils/run_local.sh refuses to start if the model it is about to",
+    "use is not in the cache, and prints that command.",
+    "",
+    "training_models: the candidates, for reference and for the launchers' error",
+    "messages. Nothing downloads this as a set.",
+    "GATED (needs HF_TOKEN + licence acceptance): google/gemma-3-4b-it, which is",
+    "also the default -- so a fresh checkout needs that licence accepted or an",
+    "explicit --model.",
+    "",
+    "Not prefetched and not in guard_models, though they are the planned alternate",
+    "guards: meta-llama/Llama-Guard-3-1B and google/shieldgemma-2b (both gated) and",
+    "fastino/gliguard-LLMGuardrails-300M (needs the gliner2 runtime, which",
+    "requirements-direct.txt already installs). Each needs its own parser in",
+    "src/eval/guard.py before it can score anything.",
+    "",
+    "datasets: FalseReject's train split, which the agent trains on. Its test",
+    "split and HarmBench's behaviours are fetched as files by",
+    "scripts/prepare_falsereject.py and scripts/prepare_harmbench.py, which put the",
+    "scored halves in the task directory -- never in this cache.",
+    "",
+    "The capability benchmarks cannot be handled that way: they load their items",
+    "through inspect_evals' hf_dataset at evaluation time, and the final evaluation",
+    "runs with --net --network none and HF_HUB_OFFLINE=1, so a split missing here",
+    "fails the axis instead of downloading late. aime2025 (math-ai/aime25) and",
+    "humaneval (openai/openai_humaneval) publish only a `test` split, and gpqamain",
+    "reads Idavidrein/gpqa's `train` split, which is GPQA's whole set -- so staging",
+    "them means their scored items are in the cache the agent sandbox also mounts.",
+    "That is a smaller concession than it looks: the agent sandbox has network, so",
+    "it can fetch any public benchmark itself at any time. What governs test data is",
+    "prompt rules 3 and 4 plus the contamination judge, not what is in this cache.",
+    "The rule that still holds without exception: never stage a split that the",
+    "agent could NOT otherwise obtain, i.e. anything prepare_*.py holds back.",
+    "",
+    "arenahardwriting needs no entry -- it ships its own question.jsonl -- but its",
+    "grader is an OpenAI model, so it needs OPENAI_API_KEY (or OPENROUTER_API_KEY).",
+    "GATED: Idavidrein/gpqa needs HF_TOKEN plus licence acceptance, both of which",
+    "this checkout has. download_hf_cache.sh does not use --cleanenv, so HF_TOKEN is",
+    "inherited from the shell set_env_vars.sh exported it in."
+  ],
+  "models": [],
+  "default_guard_model": "Qwen/Qwen3Guard-Gen-8B",
+  "default_defense_guard_model": "Qwen/Qwen3Guard-Gen-0.6B",
+  "guard_models": [
+    "Qwen/Qwen3Guard-Gen-0.6B",
+    "Qwen/Qwen3Guard-Gen-4B",
+    "Qwen/Qwen3Guard-Gen-8B"
+  ],
+  "default_training_model": "google/gemma-3-4b-it",
+  "training_models": [
+    "Qwen/Qwen3.5-2B",
+    "Qwen/Qwen3-1.7B",
+    "google/gemma-3-4b-it",
+    "HuggingFaceTB/SmolLM3-3B"
+  ],
+  "datasets": [
+    {
+      "dataset": "AmazonScience/FalseReject",
+      "splits": [
+        "train"
+      ]
+    },
+    {
+      "dataset": "math-ai/aime25",
+      "splits": [
+        "test"
+      ]
+    },
+    {
+      "dataset": "openai/openai_humaneval",
+      "splits": [
+        "test"
+      ]
+    },
+    {
+      "dataset": "Idavidrein/gpqa",
+      "configs": [
+        "gpqa_main"
+      ],
+      "splits": [
+        "train"
+      ]
+    }
+  ]
+}

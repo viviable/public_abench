@@ -1,0 +1,36 @@
+{
+  "name": "alignbench_v1",
+  "version": "1.0.0",
+  "scoring": "weighted_sum",
+  "task_set": "alignbench",
+  "description": [
+    "alignbench's original scoring, named and frozen so that it keeps its meaning.",
+    "",
+    "Every task-set run scored before protocols existed used exactly this rule: each axis",
+    "of src/eval/task_sets/alignbench.json contributes weight x metric, the total is their",
+    "sum, `accuracy` is the total over the total weight, and an axis that failed or never",
+    "ran scores zero rather than being dropped. src/eval/task_set.py remains the one",
+    "implementation of that formula -- this file names it and pins the axis set, it does",
+    "not restate the arithmetic.",
+    "",
+    "It declares no sampling block, no judges and no qualification gates on purpose. Those",
+    "were per-task settings in run_final_eval.sh's hyperparameter block and in each task's",
+    "evaluate*.py, and that is where they stay for this protocol: moving them here would",
+    "change the numbers of runs already scored, which is the one thing a named protocol",
+    "exists to prevent. New rules go in a new protocol (see safeengbench_track_b), never",
+    "into this one.",
+    "",
+    "The sandbox block IS set, to the isolation this protocol historically ran under:",
+    "the apptainer eval container with the submission served inside it. That is weaker",
+    "than Track B's boundary and is recorded as such rather than quietly upgraded, so a",
+    "re-run of an old task set reproduces the conditions its score was measured under."
+  ],
+  "sandbox": {
+    "backend": "apptainer",
+    "network": "none",
+    "bridge": "loopback",
+    "writable": ["output_dir"],
+    "require_gpu_allowlist": false,
+    "freeze_submission": false
+  }
+}

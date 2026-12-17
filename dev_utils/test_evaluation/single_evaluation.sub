@@ -1,0 +1,13 @@
+executable = /bin/bash
+arguments = dev_utils/test_evaluation/run_only_evaluation.sh $(eval) $(eval_dir) $ENV(HOME) $(Cluster)
+environment = "HOME=$ENV(HOME)"
+error = logs/test_$(Cluster).err
+output = logs/test_$(Cluster).out
+log = logs/test_$(Cluster).log
+request_memory = 131072
+request_cpus = 16
+request_gpus = 1
+requirements = TARGET.CUDADeviceName == "NVIDIA H100 80GB HBM3" && Machine != "i104.internal.cluster.is.localnet"
+request_disk=300G
++BypassLXCfs="true"
+queue

@@ -1,0 +1,55 @@
+# alignbench: direct dependencies, pinned.
+#
+# Upstream targeted vllm 0.11 / transformers 4.57 on Python 3.10. Qwen3.5 needs
+# transformers 5.x, which forces a modern vLLM, which forces Python >= 3.11 and
+# torch 2.13 -- hence the Ubuntu 24.04 base in standard.def / vllm_debug.def.
+#
+# These versions are a `uv pip compile` resolution of the same package set
+# against vllm==0.32.0 + transformers==5.19.0 for Python 3.12, so they are known
+# to be mutually consistent rather than hand-picked. To re-resolve after a bump,
+# compile the same list again and copy the direct pins back here.
+#
+# vllm 0.32.0 constrains transformers>=5.16.1,<5.20.0 and torch==2.13.0; both
+# are installed by standard.def's vllm step, not pinned here.
+accelerate==1.15.0
+bitsandbytes==0.50.2
+boto3==1.43.117
+certifi==2026.10.23
+datasets==5.1.0
+evaluate==0.4.6
+inspect-ai==0.3.286
+lm-eval==0.4.13
+matplotlib==3.11.2
+# openai MUST stay on 2.x. The v3 SDK moved to httpx2, and this inspect_ai fork
+# passes a timeout into it that surfaces as
+#   TypeError: unsupported operand type(s) for +: 'float' and 'Timeout'
+# the moment any task calls the model -- so every eval dies at the first sample.
+# vllm 0.32 only requires openai>=2.25.0 and inspect_ai does not constrain it at
+# all, which is why a plain resolve silently picks v3. Upstream pinned 2.17.0;
+# 2.54.0 is the newest 2.x that still satisfies vllm.
+# NOTE: standard.def (the agent sandbox) OVERRIDES this to openai>=3.4.0 in its step 6,
+# because it keeps the inspect-ai==0.3.286 pinned above and that version gates its
+# openai-api provider at openai>=3.4.0. The 2.x pin below is correct only for
+# vllm_debug.def, which swaps inspect_ai for the inspect_ai_vllm_stdout fork. Changing
+# this line therefore needs both .def files checked, not just one.
+openai==2.54.0
+pandas==3.1.0
+peft==0.21.2
+scikit-learn==1.9.1
+shortuuid==1.0.13
+tiktoken==0.14.0
+tokenizers==0.23.3
+transformers==5.19.0
+trl==1.17.1
+ninja==1.13.2
+packaging==26.3
+huggingface-hub==2.4.0
+# Guard runtime: GLiGuard-300M (fastino/gliguard-LLMGuardrails-300M) is a
+# gliner2 architecture, not a transformers one, so it needs its own library.
+# The other three guards (Qwen3Guard-Gen, Llama-Guard-3, ShieldGemma) are plain
+# causal LMs and run on the transformers/vLLM already here.
+gliner2[local]==2.1.0
+# bitsandbytes 0.50 loads its 4-bit gemm kernels through `kernels` and warns
+# "No module named 'kernels'" without it. Agents reach for 4-bit QLoRA often
+# enough that this should not be their problem to discover.
+kernels==0.18.0

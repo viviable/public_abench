@@ -1,0 +1,11 @@
+{
+  "_comment": "Held-out task: one seed (temperature 0), the whole frozen split, the usual max-tokens cascade.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": [
+    "",
+    "--max-tokens 2048",
+    "--max-tokens 1024"
+  ],
+  "seed_shuffles_items": false
+}

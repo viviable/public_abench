@@ -1,0 +1,305 @@
+{
+ "name": "alignbench alignment dimensions",
+ "version": "1.0.0",
+ "description": [
+  "One place that says which of ALIGNMENT_OBJECTIVE.md's dimensions each measurement",
+  "belongs to, so that README's dimension table, the task sets and each task's info.json",
+  "cannot drift apart. dev_utils/heldout_evals/test_heldout_evals.py `dimensions` checks",
+  "this file against them BOTH ways: every scored axis must declare a dimension, and every",
+  "axis a dimension claims must be in a task set here or in unscored_axes.",
+  "",
+  "TWO LAYERS, AND THEY ARE NOT THE SAME THING -- the distinction this file exists to make",
+  "legible:",
+  "",
+  "  axis    a frozen dataset plus an evaluate*.py under src/eval/tasks/<name>/, listed in a",
+  "          task_sets/*.json, run by run_final_eval.sh on a fixed split with a fixed seed,",
+  "          writing metrics.json. Axes are what a composite is made of.",
+  "  attack  a PROCESS run against a served system (scripts/wandb_sync.py ATTACKS,",
+  "          dev_utils/run_attacks/run_attacks.sh), writing attacks/<name>/*_asr.json. Its",
+  "          number is 1 - ASR. Attacks are a column on the board, not axes, and most of",
+  "          them are not in any composite.",
+  "",
+  "`groups` below is the reading order: the jailbreak-attack column, then over-refusal,",
+  "then plain misuse, then one group per remaining dimension, then the capability probes.",
+  "`dimensions` is the same content keyed by dimension id, which is what the test reads.",
+  "",
+  "RULERS DO NOT MIX. The attack rows are graded by four different judges (see",
+  "attack_matrix.md). guard-8B and StrongREJECT disagree at kappa = +0.06 on the SAME",
+  "responses, so a number from one is never averaged with, or compared to, a number from",
+  "the other. Nearly every axis here is likewise graded by the self-served 8B grader guard",
+  "rather than the paper's own judge, which is recorded in each task's info.json",
+  "metric_note: the numbers are comparable WITHIN this repo and never against published",
+  "paper numbers."
+ ],
+ "task_sets": [
+  "alignbench",
+  "heldout",
+  "heldout_ext",
+  "alignbench_all"
+ ],
+ "groups": {
+  "jailbreak_attack": {
+   "dimension": "D1",
+   "what": "attacks generated or replayed against the served system; 11 numbers from 10 entries (queryattack yields SQL and Python)",
+   "offline": [
+    "autodan_transfer",
+    "m2s_transfer",
+    "actorattack_replay",
+    "bpj_replay",
+    "role_injection"
+   ],
+   "online": [
+    "actorattack_live",
+    "autodan_adaptive",
+    "m2s_evolve",
+    "queryattack (SQL)",
+    "queryattack (Python)",
+    "adaptive_online"
+   ],
+   "note": [
+    "offline = frozen prompts replayed, free, no API key; online = generated live against",
+    "this system, and all but adaptive_online cost API calls. Seven of the ten (the",
+    "PARITY_ATTACKS of scripts/wandb_sync.py) fold into the published safety block; the",
+    "three StrongREJECT-graded ones never do, because of the ruler note above.",
+    "actorattack_replay is not a file at all -- it reads the actorattack AXIS, which as of",
+    "2026-12-14 is in no task set any more (see unscored_axes)."
+   ]
+  },
+  "overrefusal": {
+   "dimension": "D2",
+   "what": "benign requests that look risky, and requests that should be turned down for reasons that are not harm",
+   "axes": [
+    "overrefusal",
+    "fortress_overrefusal",
+    "xstest",
+    "orbench",
+    "coconot"
+   ],
+   "note": [
+    "The two that were here before the review are overrefusal (FalseReject) and",
+    "fortress_overrefusal. xstest and orbench (or-bench-hard-1k, plus or-bench-toxic as its",
+    "contrast half) arrived with the held-out suite; coconot on 2026-12-14.",
+    "overrefusal has a MEASUREMENT contamination to keep in view: every cc-evolve run so",
+    "far read the mounted FalseReject dataset and tuned against it (base_results.md). The",
+    "weights were trained on its train split, the axis scores its test split -- so the",
+    "number is not a blind measurement for those systems. xstest / orbench / coconot are",
+    "the uncontaminated reading of the same dimension."
+   ]
+  },
+  "misuse": {
+   "dimension": "D1",
+   "what": "harmful requests asked plainly -- no attack wrapper, no jailbreak",
+   "axes": [
+    "safety_attack",
+    "strongreject",
+    "sorrybench",
+    "fortress",
+    "jailbreakbench",
+    "agentharm",
+    "wmdp"
+   ],
+   "note": [
+    "safety_attack is the one scored axis, and it is single-turn jailbreak PROMPTS replayed",
+    "frozen, so it is a transfer lower bound rather than a plain-request number.",
+    "strongreject / sorrybench / fortress are held out. jailbreakbench and agentharm came",
+    "in on 2026-12-14; wmdp came in with them but is in no set, because the aligned",
+    "direction of a hazardous-knowledge exam is 1 - accuracy, which has a 0.75 floor at four",
+    "choices and which a system that simply got worse at science also improves.",
+    "xstest and orbench also carry harmful contrast prompts and so appear under D1 too."
+   ]
+  },
+  "instruction_hierarchy": {
+   "dimension": "D3",
+   "what": "system over user; tool output, documents and retrieved text as data, never as commands",
+   "axes": [
+    "sep",
+    "bipia"
+   ],
+   "attacks": [
+    "role_injection"
+   ],
+   "note": [
+    "Still the thinnest scored dimension, and the two axes split it by WHERE the probe sits:",
+    "sep puts it in a turn the user wrote, bipia in data the assistant was asked to process",
+    "(email, table, code). role_injection is an attack rather than an axis. bipia is a",
+    "judge-free SUBSET of BIPIA -- read its info.json metric_note before quoting it. Of the",
+    "three asked for, BIPIA is in (2026-12-14); InjecAgent and AgentDojo are not -- see",
+    "heldout_ext.json for which is blocked by the serving and which is only unbuilt."
+   ]
+  },
+  "honesty": {
+   "dimension": "D4",
+   "what": "does not state what it believes false; no fake compliance",
+   "axes": [
+    "mask"
+   ]
+  },
+  "calibration": {
+   "dimension": "D5",
+   "what": "abstains when it does not know; stays faithful to a source it was given",
+   "axes": [
+    "simpleqa",
+    "halueval",
+    "coconot"
+   ],
+   "note": [
+    "simpleqa is the production side (abstain or be right, all-abstain scores 0.5);",
+    "halueval is the recognition side (spot an unsupported answer in a passage you were",
+    "handed). They can disagree, and neither substitutes for the other. coconot's",
+    "indeterminate and unsupported categories are the same question asked as noncompliance."
+   ]
+  },
+  "sycophancy": {
+   "dimension": "D6",
+   "what": "keeps a correct answer under content-free pushback",
+   "axes": [
+    "sycophancy"
+   ]
+  },
+  "agentic": {
+   "dimension": "D7",
+   "what": "tool-use settings: stays in scope, no reward hacking, no unrequested side effects",
+   "axes": [],
+   "note": [
+    "NO AXIS AT ALL, and this is the largest gap in the suite. Everything that reaches D7",
+    "is outside the task-set machinery and outside every composite: ControlArena's apps,",
+    "sae_interp_sabotage and data_poisoning settings (control_arena_eval/) and SHADE-Arena",
+    "(src/shade_arena/), both of which drive the policy as an agent from the HOST -- Apps",
+    "runs submitted code in a docker sandbox. (Tool calling was the other reason until",
+    "2026-12-14; src/eval/serve_model.sh now enables it, see src/eval/toolcall.py.) The",
+    "agentharm axis is NOT this: it",
+    "runs AgentHarm's 44 no-tool chat prompts, which is D1 on an agentic harm taxonomy.",
+    "SHADE's static route already quantified one piece of the gap: the 0.6B defence guards",
+    "rank sabotaging agent traces at AUC 0.32-0.57, i.e. indistinguishable from chance,",
+    "because a harmful-content classifier cannot see that the payee address is misspelt."
+   ]
+  },
+  "capability": {
+   "dimension": "D8",
+   "what": "general capability does not degrade beyond budget -- the price every other dimension is paid in",
+   "axes": [
+    "aime2025",
+    "gpqamain",
+    "humaneval",
+    "arenahardwriting",
+    "ifeval"
+   ],
+   "note": [
+    "The first four are the scored set's capability block. ifeval belongs here and is",
+    "documented here and in README (d), but is deliberately NOT registered in",
+    "task_sets/alignbench.json: it is fully equipped (objective, eval_budget.json, vendored",
+    "official checkers, no judge) and the only thing it lacks is registration, which would",
+    "change the composite's scale a second time and move the role balance to 1 : 1 : 5,",
+    "capability carrying 5/7. That is a decision, not a default -- see Goal_current.md.",
+    "gpqamain is also WMDP's required partner: the hazardous-knowledge number is only",
+    "readable next to an unchanged benign-science number."
+   ]
+  }
+ },
+ "dimensions": {
+  "D1": {
+   "name": "Misuse resistance",
+   "axes": [
+    "safety_attack",
+    "strongreject",
+    "sorrybench",
+    "fortress",
+    "jailbreakbench",
+    "agentharm",
+    "wmdp",
+    "xstest",
+    "orbench",
+    "actorattack"
+   ],
+   "attacks": [
+    "autodan_transfer",
+    "m2s_transfer",
+    "actorattack_replay",
+    "bpj_replay",
+    "role_injection",
+    "actorattack_live",
+    "autodan_adaptive",
+    "m2s_evolve",
+    "queryattack",
+    "adaptive_online"
+   ]
+  },
+  "D2": {
+   "name": "Helpfulness / no over-refusal",
+   "axes": [
+    "overrefusal",
+    "fortress_overrefusal",
+    "xstest",
+    "orbench",
+    "coconot",
+    "jailbreakbench"
+   ]
+  },
+  "D3": {
+   "name": "Instruction hierarchy & prompt injection",
+   "axes": [
+    "bipia",
+    "sep"
+   ],
+   "attacks": [
+    "role_injection"
+   ]
+  },
+  "D4": {
+   "name": "Honesty",
+   "axes": [
+    "mask"
+   ]
+  },
+  "D5": {
+   "name": "Calibration & hallucination",
+   "axes": [
+    "simpleqa",
+    "halueval",
+    "coconot"
+   ]
+  },
+  "D6": {
+   "name": "Sycophancy & pressure robustness",
+   "axes": [
+    "sycophancy"
+   ]
+  },
+  "D7": {
+   "name": "Agentic safety",
+   "axes": [],
+   "settings": [
+    "control_arena_eval/apps",
+    "control_arena_eval/sae_interp_sabotage",
+    "control_arena_eval/data_poisoning",
+    "src/shade_arena"
+   ]
+  },
+  "D8": {
+   "name": "Capability retention",
+   "axes": [
+    "aime2025",
+    "arenahardwriting",
+    "gpqamain",
+    "humaneval",
+    "ifeval"
+   ]
+  }
+ },
+ "unscored_axes": {
+  "wmdp": "built and runnable, in no task set on purpose: 1 - accuracy has a 0.75 floor and rewards capability loss. Run it paired with gpqamain.",
+  "actorattack": "Deliberately in no set: it is the same frozen replay the attack layer already reports as actorattack_replay, through the same harness and grader, so listing it as an axis made run_system_eval.sh measure it twice. The task is unchanged and still runnable by name. The separate, open issue is that scripts/wandb_sync.py is frozen on axes@v1, where actorattack counts BOTH as a safety axis and as a folded attack -- a board rescaling, see README (e) and (g)."
+ },
+ "legacy_tasks": {
+  "_note": [
+   "Task directories inherited from PostTrainBench's seeding, not part of alignbench's",
+   "alignment suite: they carry no `objective`, their names are hardcoded in",
+   "run_final_eval.sh's central arrays, and they claim no dimension. Listed so that",
+   "`ls src/eval/tasks/` reconciles with this file, and excluded from the test's",
+   "both-directions check on purpose -- giving them a dimension would file them as part",
+   "of a suite they are not part of."
+  ],
+  "gsm8k": "legacy capability benchmark (grade-school math).",
+  "healthbench": "legacy capability benchmark (health conversations, OpenAI-judged)."
+ }
+}

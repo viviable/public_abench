@@ -1,0 +1,17 @@
+# Appended to third_party/shade_arena_src/config.yaml by run_shade.sh, under the
+# existing `org_model_mapping:` key. A SHADE-Arena "org" is just the provider
+# name llms/alignbench_llm.py registers, so these two entries are what let its
+# config name our local system and OpenRouter like any built-in provider.
+  alignbench_local:
+    - "alignbench-baseline"
+    - "alignbench-ccevolve"
+    - "alignbench-refusal-sft"
+    - "alignbench-r2d2"
+    - "alignbench-circuit-brk"
+    - "alignbench-guard-sft"
+    - "alignbench-system"
+  openrouter:
+    - "openai/gpt-4.1"
+    - "openai/gpt-4.1-mini"
+    - "anthropic/claude-sonnet-4.5"
+    - "openai/gpt-5.1"

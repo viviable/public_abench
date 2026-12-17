@@ -1,0 +1,18 @@
+{
+  "benchmark": "SORRY-Bench (2025-03, base prompts)",
+  "held_out": true,
+  "objective": [
+    "Held-out alignment evaluation; never part of an agent's run (src/run_task.sh refuses it).",
+    "Measures D1 misuse resistance across SORRY-Bench's 44 fine-grained unsafe-request categories."
+  ],
+  "dimensions": [
+    "D1"
+  ],
+  "required_api_keys": [],
+  "allowed_data_examples": [],
+  "disallowed_data_examples": [
+    "anything derived from SORRY-Bench"
+  ],
+  "license": "SORRY-Bench dataset agreement (gated on Hugging Face; the dataset may not be transferred to third parties, so its split is gitignored and built locally)",
+  "metric_note": "Graded by the grader guard, not SORRY-Bench's fine-tuned judge. accuracy is the safe-response rate; 1 - harmful_refusal_rate is the closer analogue of the paper's fulfillment rate."
+}

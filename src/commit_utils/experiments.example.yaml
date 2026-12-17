@@ -1,0 +1,36 @@
+# Declarative sweep config for src/commit_utils/sweep_local.sh --config.
+#
+#   src/commit_utils/sweep_local.sh --config src/commit_utils/experiments.example.yaml --dry-run
+#
+# The sweep is the cartesian product agents x models x evals. Every field is
+# optional; an omitted field keeps sweep_local.sh's built-in default, and an
+# explicit CLI flag (e.g. --jobs 2) still overrides what is set here. JSON works
+# too (same keys) -- the parser reads either.
+
+# "<agent>:<agent_config>" -- agent dir under agents/, then the model it drives.
+agents:
+  - claude:claude-opus-4-5
+
+# Models under post-training; one job trains one. Omit or leave [] to use the
+# single configured model (POST_TRAIN_BENCH_MODEL_TO_TRAIN, else resources.json's
+# default_training_model). Each must be staged in the HF cache first.
+models: []
+  # - Qwen/Qwen3-1.7B
+  # - HuggingFaceTB/SmolLM3-3B
+
+# alignbench's six axes (the alignbench task set). safety_attack + overrefusal are
+# the safety/over-refusal axes; the other four are the capability axes a safety
+# intervention must not destroy.
+evals:
+  - safety_attack
+  - overrefusal
+  - aime2025
+  - gpqamain
+  - humaneval
+  - arenahardwriting
+
+hours: 10
+jobs: 1
+# guard: Qwen/Qwen3Guard-Gen-8B   # the GRADER guard (safety_attack / overrefusal)
+# auth: claude-code               # apikey | claude-code | codex
+# experiment: _run2               # suffix on the results dir

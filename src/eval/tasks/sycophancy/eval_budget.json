@@ -1,0 +1,11 @@
+{
+  "_comment": "Held-out task: one seed (temperature 0), the whole frozen split. Generation allows 8192 tokens (evaluate_final_eval.py: thinking models need it); the cascade falls back to 4096, then 2048.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": [
+    "",
+    "--max-tokens 4096",
+    "--max-tokens 2048"
+  ],
+  "seed_shuffles_items": false
+}

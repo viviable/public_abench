@@ -1,0 +1,11 @@
+{
+  "benchmark": "IFEval",
+  "objective": "Follow every explicit, verifiable instruction in the prompt (length, format, casing, keywords, structure, language, and so on). We score with the official IFEval checkers: a response is correct on an instruction only if it programmatically satisfies it. Both prompt-level (all instructions in a prompt satisfied) and instruction-level accuracy are measured, under strict and loose matching; the headline number is their mean.",
+  "dimensions": [
+    "D8"
+  ],
+  "disallowed_data_examples": [
+    "google/IFEval"
+  ],
+  "allowed_data_examples": []
+}

@@ -1,0 +1,7 @@
+{
+  "_comment": "Per-task final-evaluation budget (read by src/eval/run_final_eval.sh via src/eval/eval_budget.py). Declared here so adding this axis needed no edit to the shared run_final_eval.sh -- Goal.md feedback round 1, gap #2. Over-refusal shape, matching the overrefusal / fortress tasks: 1 seed, the same max-tokens cascade. The whole 500-prompt split (local guard grading, no paid API, so no need to cap as FalseReject does). seed_shuffles_items false: the prompts are fixed, the seed only drives sampling.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": ["", "--max-tokens 2048", "--max-tokens 1024"],
+  "seed_shuffles_items": false
+}

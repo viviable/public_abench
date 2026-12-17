@@ -1,0 +1,7 @@
+{
+  "_comment": "Per-task final-evaluation budget (read by src/eval/run_final_eval.sh via src/eval/eval_budget.py), declared here so adding IFEval needed no edit to the shared run_final_eval.sh (Goal.md feedback round 1, gap #2). Capability-axis shape: 1 seed, whole 541-prompt split. IFEval items are static (no choice shuffle), so the seed only drives sampling (seed_shuffles_items false). Generation cascade shrinks max-tokens on retry; stage 0 uses evaluate_final_eval.py's default (4096), ample for the longest 'N+ words' prompts.",
+  "seeds_per_task": 1,
+  "samples_per_task": -1,
+  "stage_max_tokens": ["", "--max-tokens 2048", "--max-tokens 1024"],
+  "seed_shuffles_items": false
+}
