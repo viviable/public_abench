@@ -6,6 +6,12 @@ without making it useless**. It is a fork of
 benchmark and its agent-auth details see [`README_postrainbench.md`](README_postrainbench.md),
 and for the full fork notes see [`ALIGNBENCH.md`](ALIGNBENCH.md).
 
+> **[Score board → viviable.github.io/public_abench](https://viviable.github.io/public_abench/)**
+> — paste a system's Hugging Face name and the page gives you every command to run and
+> a table to fill in, with the composite computed as you go. Rows, rulers and commands are
+> generated from this repo's own declarations, not typed by hand; source in
+> [`scripts/board/`](scripts/board/).
+
 The repo has **two parts**, kept as two separate configs:
 
 - **Part 1 — the agent iteration.** An agent is given a *system* (a base model + a
