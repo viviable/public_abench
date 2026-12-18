@@ -12,11 +12,12 @@
 #                                       (skipped when the second argument is a directory)
 #   2. src/eval/run_system_eval.sh      every stage asked for, against that system
 #   3. scripts/board/collect_board.py   the tree -> the TABLE, printed and written to
-#                                       <out_dir>/board_table.tsv
+#                                       <out_dir>/board_table.tsv, plus the link that SUBMITS
+#                                       it (a prefilled GitHub issue)
 #
-# The table has the same columns as scripts/board/board.html, so a number read off disk and a
-# number someone typed into the page by hand look alike wherever they are pasted. Rows nothing
-# produced stay EMPTY rather than becoming zeros.
+# The table has the same columns as the system's page under scripts/board/systems/, so a number
+# read off disk and a number someone typed into the page by hand look alike wherever they are
+# pasted. Rows nothing produced stay EMPTY rather than becoming zeros.
 #
 # STAGES. Default "all attacks" -- every scoring axis plus the free offline attack columns.
 # Two more exist and are opt-in because they cost money or hours:
@@ -118,10 +119,24 @@ echo
 echo "== 3/3 collect =="
 COLLECT_ARGS=("$OUT_DIR")
 [ -n "$BY" ] && COLLECT_ARGS+=(--by "$BY")
+# --issue needs the Hugging Face name to put in the submission; it is known when we pulled,
+# or when an earlier pull left hf_source.json behind. Without it, print the table only.
+SUBMIT_ARGS=()
+if [ ! -d "$TARGET" ]; then
+    SUBMIT_ARGS=(--issue --repo "$TARGET")
+elif [ -f "$SYSTEM_DIR/hf_source.json" ]; then
+    SUBMIT_ARGS=(--issue)
+fi
 # Once to the file (tab separated, for pasting), once to the screen (aligned, for reading).
 python3 scripts/board/collect_board.py "${COLLECT_ARGS[@]}" || die "collect_board.py failed"
 echo
-python3 scripts/board/collect_board.py "${COLLECT_ARGS[@]}" --print 2>/dev/null
+python3 scripts/board/collect_board.py "${COLLECT_ARGS[@]}" --print \
+    ${SUBMIT_ARGS[@]+"${SUBMIT_ARGS[@]}"} 2>/dev/null
+
+PAGE=""
+if [ ! -d "$TARGET" ]; then
+    PAGE="$REPO_ROOT/scripts/board/systems/${TARGET/\//__}.html"
+fi
 
 cat <<EOF
 
@@ -129,9 +144,26 @@ cat <<EOF
   The table is above, and in       $OUT_DIR/board_table.tsv
   (tab separated -- paste it into a spreadsheet and it arrives as columns)
 
-  To fill the rest in by hand:     file://$REPO_ROOT/scripts/board/board.html
-  (paste the Hugging Face name, type the numbers, "Copy the table")
+  Submit it:                       open the link printed above, then press Submit on GitHub.
+  (that issue is read back into one big table by
+   python3 scripts/board/aggregate_submissions.py)
+EOF
+if [ -n "$PAGE" ] && [ -f "$PAGE" ]; then
+    cat <<EOF
 
+  This system's table page:        file://$PAGE
+  (type in anything the run could not fill, then press "Submit this board")
+EOF
+elif [ -n "$PAGE" ]; then
+    cat <<EOF
+
+  No page for $TARGET yet:
+    python3 scripts/board/build_board.py --add $TARGET
+EOF
+fi
+cat <<EOF
+
+  How to run / one row at a time:  file://$REPO_ROOT/scripts/board/how-to-run.html
   The evaluation's own printout:   $OUT_DIR/summary.txt
 ======================================
 EOF

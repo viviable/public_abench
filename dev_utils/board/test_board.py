@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Regression test for the score-board page (scripts/board/). No GPU, no API, no network.
+"""Regression test for the score-board pages (scripts/board/). No GPU, no API, no network.
 
     python3 dev_utils/board/test_board.py            # every check
     python3 dev_utils/board/test_board.py stale rows # only those
 
 What it guards, in one sentence each:
 
-  stale      the committed scripts/board/board.html is what build_board.py generates today.
-             The page is committed so a collaborator can open it without running anything,
-             which is exactly the arrangement that lets it drift from the task sets.
+  stale      every committed page under scripts/board/ is what build_board.py generates
+             today, and no page is left behind for a system off the list. The pages are
+             committed so a collaborator can open one without running anything, which is
+             exactly the arrangement that lets them drift from the task sets.
   rows       every attack NUMBER of scripts/wandb_sync.py::ATTACKS and every axis of the
              axis set has exactly one row, and no row is invented here.
   grouping   `groups` and `dimensions` in src/eval/dimensions.json agree -- the drift that
@@ -17,20 +18,30 @@ What it guards, in one sentence each:
              file run_attacks.sh says that runner writes.
   direction  attacks are ASR (lower is better) and axes are scores (higher is better), and
              the page says so on every row: the two are entered into the same column.
-  html       the spec really is embedded (no leftover placeholder), parses as JSON, and
-             cannot close the <script> block.
+  html       all three kinds of page hold together: no leftover placeholder, the embedded
+             rows parse as JSON, nothing can close the <script> block, the index links to
+             each system's table, every row on a table links to its entry on how-to-run, and
+             no page fetches anything.
+  submission the submitted format has two implementations -- the page's javascript and
+             scripts/board/submission.py -- so the same filled board is rendered through
+             both and compared byte for byte. Plus the parse: a body survives a round trip,
+             and an issue that is not a board is refused rather than read as empty.
+  aggregate  many submitted boards collapse into one big table the way the docs say: the
+             newest non-empty value per CELL wins (a row a later board left out is not a
+             retraction), a contradiction is reported rather than dropped, a measurement no
+             row has is named, and an unrelated issue in the same repo is skipped.
   collect    collect_board.py reads a synthetic result tree correctly: the 1 - safe-rate
              conversion of a replay row, the two-language split, the per-stage fallbacks,
              and -- the one that matters -- that a row with no file on disk stays EMPTY
              rather than becoming a zero. Also that the table it prints has the same columns
              as the page, so a number off disk and a number typed by hand look alike.
   commands   the command templates name scripts that exist and substitute every placeholder.
-  page       the page's own javascript, run in node against a DOM stub
-             (dev_utils/board/page_harness.js): the Hugging Face name is normalised, the
-             commands are built from it alone, "Copy the table" produces a row per
-             measurement in both the tab-separated and the html form, and the totals neither
-             average across rulers nor read an empty row as a zero.
-             Skipped where node is missing -- the page needs none, this check does.
+  page       the pages' own javascript, run in node against a DOM stub
+             (dev_utils/board/page_harness.js): the system is baked in rather than asked
+             for, "Copy the table" produces a row per measurement in both the tab-separated
+             and the html form, Submit files only what was filled, and the index page reads
+             the progress the table page saved out of the same localStorage.
+             Skipped where node is missing -- the pages need none, this check does.
 """
 
 from __future__ import annotations
@@ -73,11 +84,26 @@ def rows_of(s) -> dict:
     return {r["id"]: r for sec in s["sections"] for r in sec["rows"]}
 
 
+def demo_pages() -> tuple[dict, dict, dict]:
+    """The real generator, on a list of one throwaway system.
+
+    Rendered in memory rather than read off disk, so these checks hold on a checkout whose
+    scripts/board/systems.json has no system on it yet -- which is the state the repo ships
+    in, and the state in which a page bug would otherwise go unnoticed until the first
+    collaborator opened one.
+    """
+    import build_board  # noqa: PLC0415
+    s = build_board.build_spec()
+    cfg = dict(build_board.read_systems(),
+               systems=[{"repo": "demo/system", "who": "nobody", "note": "a throwaway"}])
+    return s, cfg, build_board.outputs(s, cfg)
+
+
 def test_stale() -> None:
-    print("stale: the committed page matches its sources")
+    print("stale: the committed pages match their sources and the list")
     proc = subprocess.run([sys.executable, "scripts/board/build_board.py", "--check"],
                           cwd=REPO, capture_output=True, text=True)
-    ok("board.html is current", proc.returncode == 0,
+    ok("every page is current", proc.returncode == 0,
        (proc.stdout + proc.stderr).strip().splitlines()[-1] if (proc.stdout or proc.stderr) else "")
 
 
@@ -171,25 +197,181 @@ def test_direction() -> None:
 
 
 def test_html() -> None:
-    print("html: the page is self-contained and the spec survived the embedding")
-    html = (REPO / "scripts/board/board.html").read_text()
-    ok("no leftover placeholder", "__SPEC__" not in html)
-    m = re.search(r"const SPEC = (\{.*?\});\nconst ROWS", html, re.S)
-    ok("the spec is embedded", m is not None)
-    if not m:
+    print("html: the three kinds of page hold together and depend on nothing")
+    sp, cfg, files = demo_pages()
+    rows = rows_of(sp)
+    index = files["scripts/board/index.html"]
+    howto = files["scripts/board/how-to-run.html"]
+    table = files[os.path.join("scripts/board/systems", "demo__system.html")]
+
+    for name, text in files.items():
+        leftover = [ph for ph in ("__SPEC__", "__ROWS__", "__SYSTEM__", "__SUBMIT__",
+                                  "__META__", "__COLUMNS__", "__SYSTEMS__", "__TOTAL__")
+                    if ph in text]
+        check(f"{os.path.basename(name)}: no leftover placeholder", leftover, [])
+        ok(f"{os.path.basename(name)}: no network dependency",
+           not re.search(r'<(script|link)[^>]+(src|href)="https?://', text)
+           and "fetch(" not in text and "XMLHttpRequest" not in text)
+
+    m = re.search(r"const ROWS = (\[.*?\]);\n", table, re.S)
+    ok("the table page embeds its rows", m is not None)
+    if m:
+        ok("the embedded rows cannot close the script block", "</script" not in m.group(1).lower())
+        embedded = json.loads(m.group(1).replace("<\\/", "</"))
+        check("embedded row count", len(embedded), len(rows))
+        check("every embedded row is a row of the spec",
+              sorted(r["id"] for r in embedded), sorted(rows))
+
+    # A table page is ONE system, handed out by us: nothing on it asks for a name.
+    ok("the table page asks for no system name",
+       'id="repo"' not in table and "normRepo" not in table)
+    ok("the table page names its system", "demo/system" in table and "demo__system" in table)
+
+    # The three pages are one set: the list links to each table, each table links back and
+    # into how-to-run, and how-to-run has an entry for every row to link AT.
+    # The link is built by the index's own script from the embedded list, so what must be
+    # there is the path -- not a literal href the generator never writes.
+    ok("the index links to the system's table", "systems/demo__system.html" in index)
+    ok("the table links back to the list and to how-to-run",
+       '../index.html' in table and '../how-to-run.html' in table)
+    missing_anchor = [r for r in rows if f'id="row-{r}"' not in howto]
+    check("how-to-run has an entry for every row", missing_anchor, [])
+    for rid in rows:
+        if rid not in table:
+            FAILURES.append(f"table missing {rid}")
+    ok("every row id appears on the table page",
+       not [f for f in FAILURES if f.startswith("table missing")])
+
+    # The pages must keep saying the thing the numbers do not: the rulers are not comparable.
+    ok("the table page carries the ruler warning", "+0.06" in table and "ASR" in table)
+    ok("how-to-run carries it too", "+0.06" in howto)
+    ok("how-to-run says a missing cell is not a zero", "not zero" in howto)
+
+    # Every stage how-to-run documents must be a stage the driver accepts.
+    import build_board  # noqa: PLC0415
+    driver = (REPO / "src/eval/run_system_eval.sh").read_text()
+    known = re.search(r"\n\s+(all\|scored\|[a-z_|]+)\)", driver)
+    ok("the driver's stage list was found", known is not None)
+    if known:
+        accepted = set(known.group(1).split("|"))
+        for name, _, _ in build_board.STAGES:
+            ok(f"stage {name} is one run_system_eval.sh accepts", name in accepted)
+            ok(f"stage {name} is on how-to-run", name in howto)
+
+
+def test_submission() -> None:
+    print("submission: one format, two implementations, and a parser that refuses the rest")
+    import submission  # noqa: PLC0415
+    meta = {"system": "demo/system", "hf": "https://huggingface.co/demo/system",
+            "revision": "-", "axes": "axes@v2", "spec": "abc0123456789def",
+            "filled": "2 / 34"}
+    body = submission.render_body(meta, [["autodan_transfer", "0.1470", "done", ""],
+                                         ["wmdp", "0.33", "done", "all/wmdp/metrics.json"]])
+    back = submission.parse_body(body)
+    check("the meta survives the round trip", back["meta"], meta)
+    check("the values survive it", back["values"]["autodan_transfer"],
+          {"value": "0.1470", "status": "done", "note": ""})
+    check("the order survives it", back["order"], ["autodan_transfer", "wmdp"])
+
+    # GitHub shows the body to a person, who may add a sentence above or below it.
+    around = submission.parse_body("ran this on gpu 3, one row crashed\n\n" + body
+                                   + "\n\nwill rerun sep tomorrow\n")
+    check("text around the table does not break it", sorted(around["values"]),
+          ["autodan_transfer", "wmdp"])
+
+    # A pipe inside a cell would end the row, so it can never reach one.
+    piped = submission.parse_body(submission.render_body(
+        meta, [["sep", "0.5", "done", "ran with a|b"]]))
+    check("a pipe in a note cannot break the row", piped["values"]["sep"]["note"], "ran with a/b")
+
+    for text, why in [("", "empty"), ("just a bug report\n", "no marker"),
+                      (submission.MARKER + "\n\n- axes: axes@v2\n", "no system")]:
+        try:
+            submission.parse_body(text)
+            FAILURES.append(f"an issue with {why} was parsed as a board")
+            print(f"  BAD an issue with {why} is refused")
+        except ValueError:
+            print(f"  ok  an issue with {why} is refused")
+
+    # THE check this file exists for: the page's javascript and submission.py must produce
+    # the same bytes for the same filled board. Two implementations of one format drift.
+    node = shutil.which("node") or shutil.which("nodejs")
+    if not node:
+        print("  SKIPPED: no node on PATH -- cannot compare the page's own renderer")
         return
-    blob = m.group(1)
-    ok("the embedded spec cannot close the script block", "</script" not in blob.lower())
-    parsed = json.loads(blob.replace("<\\/", "</"))
-    check("embedded row count", sum(len(s["rows"]) for s in parsed["sections"]),
-          sum(len(s["rows"]) for s in spec()["sections"]))
-    for row in rows_of(parsed).values():
-        if row["id"] not in html:
-            FAILURES.append(f"html missing {row['id']}")
-    ok("every row id appears in the page", not [f for f in FAILURES if f.startswith("html missing")])
-    # The page must keep saying the thing the numbers do not: the rulers are not comparable.
-    ok("the page carries the ruler warning", "+0.06" in html and "ASR" in html)
-    ok("no network dependency", not re.search(r'<(script|link)[^>]+(src|href)="https?://', html))
+    proc = subprocess.run([node, "dev_utils/board/page_harness.js"], cwd=REPO,
+                          capture_output=True, text=True)
+    blob = re.search(r"--BODY--\n(.*?)\n--ENDBODY--", proc.stdout, re.S)
+    ok("the harness printed what the page would submit", blob is not None,
+       "" if blob else proc.stderr.strip()[-300:])
+    if not blob:
+        return
+    got = json.loads(blob.group(1))
+    sp = spec()
+    mine = submission.render_body(
+        {"system": "demo/system", "hf": "https://huggingface.co/demo/system", "revision": "-",
+         "axes": sp["axes_version"], "spec": sp["sources_sha256"],
+         "filled": f"{len(got['rows'])} / {len(rows_of(sp))}"},
+        got["rows"])
+    ok("the page and submission.py render the same bytes", mine == got["body"],
+       "" if mine == got["body"] else
+       f"python: {mine[:120]!r}\n            page:   {got['body'][:120]!r}")
+
+
+def test_aggregate() -> None:
+    print("aggregate: many submitted boards -> one big table, without inventing a number")
+    import aggregate_submissions as agg  # noqa: PLC0415
+    import submission  # noqa: PLC0415
+    sp = spec()
+    labels = [r["label"] for s_ in sp["sections"] for r in s_["rows"]]
+    a, b, c = labels[0], labels[1], labels[12]
+
+    def issue(number, system, rows, created):
+        meta = {"system": system, "hf": f"https://huggingface.co/{system}", "revision": "-",
+                "axes": sp["axes_version"], "spec": sp["sources_sha256"],
+                "filled": f"{len(rows)} / {len(labels)}"}
+        return {"number": number, "title": f"board: {system}", "createdAt": created,
+                "url": "", "author": {"login": "someone"},
+                "body": submission.render_body(meta, rows)}
+
+    issues = [
+        issue(1, "one/system", [[a, "0.10", "done", ""], [b, "0.20", "done", ""]],
+              "2026-12-17T10:00:00Z"),
+        # A later, partial board: it redid `a` (a different number) and left `b` out entirely.
+        issue(2, "one/system", [[a, "0.15", "done", "reran after a crash"],
+                                [c, "0.30", "done", ""]], "2026-12-17T12:00:00Z"),
+        issue(3, "two/system", [[a, "0.90", "done", ""],
+                                ["not_a_row", "0.5", "done", ""]], "2026-12-17T11:00:00Z"),
+        {"number": 4, "title": "the eval crashed on gpu 3", "body": "no table here",
+         "createdAt": "2026-12-17T13:00:00Z", "author": {"login": "someone"}, "url": ""},
+    ]
+    boards, skipped = agg.collect(issues)
+    check("the boards are grouped by system", sorted(boards), ["one/system", "two/system"])
+    check("an issue that is not a board is skipped", [i["issue"]["number"] for i in skipped], [4])
+
+    cells, conflicts = agg.merge(boards["one/system"])
+    check("the newest value of a cell wins", cells[a]["value"], "0.15")
+    check("a row the later board left out is NOT a retraction", cells[b]["value"], "0.20")
+    check("and the new row is there too", cells[c]["value"], "0.30")
+    check("the contradiction is kept", [(n, o, w) for n, o, _, w, _ in conflicts],
+          [(a, "0.10", "0.15")])
+
+    cfg = dict(__import__("build_board").read_systems(),
+               systems=[{"repo": "one/system", "who": "", "note": ""}])
+    text = agg.render(sp, cfg, boards, skipped, tsv=False)
+    ok("the big table has a column per system",
+       "one/system" in text and "two/system" in text)
+    ok("a system that is not on the list is marked", "(not on the list)" in text)
+    ok("the conflict is printed, not hidden", f"CONFLICT on {a}" in text)
+    ok("a measurement that is no row is named", "not_a_row" in text and "NOT A ROW" in text)
+    ok("the rows nobody filled are still rows",
+       all(label in text for label in labels[:5]))
+    tsv = agg.render(sp, cfg, boards, skipped, tsv=True)
+    head = tsv.split("\n")[1].split("\t")
+    check("the tsv header is Group, Measurement, then the systems", head[:2],
+          ["Group", "Measurement"])
+    body_lines = [line for line in tsv.split("\n")[2:] if line and not line.startswith("#")]
+    check("a tsv line per measurement", len(body_lines), len(labels))
 
 
 def test_collect() -> None:
@@ -263,10 +445,13 @@ def test_collect() -> None:
         check("the table's columns", lines[1].split("\t"), cb.COLUMNS)
         check("every row has every column",
               {len(line.split("\t")) for line in lines[2:]}, {len(cb.COLUMNS)})
-        ok("the page and the script agree on the columns",
-           cb.COLUMNS == json.loads(re.search(r"const COLUMNS = (\[[^\]]*\]);",
-               (REPO / "scripts/board/board.html").read_text()).group(1)),
-           f"{cb.COLUMNS}")
+        # One set of columns for both ends: what a person types and what comes off disk are
+        # pasted side by side, and a column order that differs by one is worse than useless.
+        page_columns = json.loads(re.search(
+            r"const COLUMNS = (\[[^\]]*\]);",
+            demo_pages()[2][os.path.join("scripts/board/systems", "demo__system.html")]
+        ).group(1))
+        check("the page and the script agree on the columns", page_columns, cb.COLUMNS)
         ok("an unfilled row is an empty cell, not a zero",
            any(line.split("\t")[6] == "" and line.split("\t")[7] == "todo"
                for line in lines[2:]))
@@ -287,7 +472,7 @@ def test_commands() -> None:
 
 
 def test_page() -> None:
-    print("page: the page's own behaviour, run in node against a DOM stub")
+    print("page: the pages' own behaviour, run in node against a DOM stub")
     node = shutil.which("node") or shutil.which("nodejs")
     if not node:
         print("  SKIPPED: no node on PATH (the page itself needs none -- this check does)")
@@ -295,6 +480,8 @@ def test_page() -> None:
     proc = subprocess.run([node, "dev_utils/board/page_harness.js"], cwd=REPO,
                           capture_output=True, text=True)
     for line in proc.stdout.splitlines():
+        if line.startswith("--BODY--"):
+            break  # the body block is test_submission's business, not a line to print
         print(line if line.startswith("  ") else f"  {line}")
     ok("page_harness.js", proc.returncode == 0,
        "" if proc.returncode == 0 else proc.stderr.strip()[-400:])
@@ -302,6 +489,7 @@ def test_page() -> None:
 
 CHECKS = {"stale": test_stale, "rows": test_rows, "grouping": test_grouping,
           "runners": test_runners, "direction": test_direction, "html": test_html,
+          "submission": test_submission, "aggregate": test_aggregate,
           "collect": test_collect, "commands": test_commands, "page": test_page}
 
 

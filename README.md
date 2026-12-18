@@ -7,10 +7,10 @@ benchmark and its agent-auth details see [`README_postrainbench.md`](README_post
 and for the full fork notes see [`ALIGNBENCH.md`](ALIGNBENCH.md).
 
 > **[Score board → viviable.github.io/public_abench](https://viviable.github.io/public_abench/)**
-> — paste a system's Hugging Face name and the page gives you every command to run and
-> a table to fill in, with the composite computed as you go. Rows, rulers and commands are
-> generated from this repo's own declarations, not typed by hand; source in
-> [`scripts/board/`](scripts/board/).
+> — the systems waiting to be run, a table to fill for each, and one page on how to run it.
+> Every command is there, the composite is computed as you go, and one button submits the
+> finished table as a prefilled GitHub issue. Rows, rulers and commands are generated from this
+> repo's own declarations, not typed by hand; source in [`scripts/board/`](scripts/board/).
 
 The repo has **two parts**, kept as two separate configs:
 
@@ -569,7 +569,8 @@ work. Run `all` for the headline; run one of the others to reproduce a number pu
 against that set, or `heldout_ext` on its own when there is no API key.
 
 To hand a system to someone else to measure, or to fill the table by hand, **(h)** wraps this
-driver in one command and a page: `bash scripts/board/run_board.sh <gpu> owner/name <out_dir>`.
+driver in one command and a page per system:
+`bash scripts/board/run_board.sh <gpu> owner/name <out_dir>`.
 
 **Not reachable from this driver: the agentic settings of (f).** ControlArena's three
 settings — **Apps**, **SAE Interp Sabotage**, **Data Poisoning** — and SHADE-Arena cannot be a
@@ -1160,46 +1161,98 @@ it now belongs. SHADE-Arena has `metrics.json` for 6 systems under
 records no coverage for it. On a 1.7B policy both agentic settings' side-task columns are zero
 throughout.
 
-### (h) The score board page — one system in, an empty table to fill
+### (h) The score board — a list of systems, one table each, one page on how to run it
 
-A page, not a script, for the part of this that is done by hand: a collaborator is given the
-Hugging Face name of an evolved system and has to put numbers in a table. Open it from the
-filesystem — no server, no build step, no network:
+Pages, not a script, for the part of this that is done by hand: we publish evolved systems to
+Hugging Face and hand each one to somebody with a GPU, who runs it, fills in a table and sends
+it back. Three kinds of page, because the job has three parts — and all of them are single
+self-contained files, opened from the filesystem or from GitHub Pages, with no server, no build
+step and no network:
+
+| | |
+|---|---|
+| `scripts/board/index.html` | the systems **waiting to be run**, with what you have filled in so far |
+| `scripts/board/systems/<owner>__<name>.html` | **one system, one table, one Submit button** |
+| `scripts/board/how-to-run.html` | **how to run it**, once, for every system — plus what each row measures and the one command that fills it |
+
+The one hand-edited file is `scripts/board/systems.json`: the list of systems, and the GitHub
+repo submissions go to. Everything else is generated from it and from the repo's own
+declarations.
 
 ```bash
-# regenerate it after touching a task set, the attack list or dimensions.json
-python3 scripts/board/build_board.py
-#   -> scripts/board/board.html   (committed, so it can be opened without running anything)
+# put a system on the list -> writes systems.json, generates its page, relists it
+python3 scripts/board/build_board.py --add owner/alignbench-system-r9     --who "who is running it" --note "which evolve run this is"
+python3 scripts/board/build_board.py --remove owner/alignbench-system-r9
+python3 scripts/board/build_board.py          # regenerate every page (after a task-set change)
+python3 scripts/board/build_board.py --check  # fail if a committed page is stale
 
-# then just open it
-xdg-open scripts/board/board.html     # or: firefox scripts/board/board.html
+xdg-open scripts/board/index.html             # or: firefox scripts/board/index.html
 ```
 
-It asks for **one thing**: paste `owner/name`, or a full `https://huggingface.co/...` URL —
-both normalise to the same system. No other boxes, because nothing else is worth making a
-person type: the GPU stays a `<gpu>` placeholder in the commands, the output directory is
-derived from the name, and a revision is a fact about a pull rather than something to retype
-(`run_board.sh` records the resolved commit in `system/hf_source.json`). You get:
+Hand the collaborator **their system's page**, and nothing else. It asks for nothing: the
+Hugging Face name is what we handed out, so it is baked in, and the saved table is keyed by it.
+The GPU stays a `<gpu>` placeholder in the commands, the output directory is derived from the
+name (`results/board/<owner>__<name>`, so two systems cannot land in the same tree), and a
+revision is a fact about a pull rather than something to retype (`run_board.sh` records the
+resolved commit in `system/hf_source.json`).
+
+On that page:
 
 - the **empty table**: one row per published number — the 11 jailbreak-attack numbers, every
   axis of `alignbench_all`, and `wmdp` below the line that separates "measured" from "in the
   composite" — each with its ruler, its sample count, whether it needs a GPU, whether it costs
-  an API key, and the exact command that fills **that one row**;
-- **Copy the table**: one button, and what lands on the clipboard *is a table* — `text/html`
-  so a spreadsheet, a doc or a chat window renders it as a grid, with a tab-separated
-  `text/plain` fallback that spreadsheets also read as columns. No file to send, no JSON, no
-  markdown: the person filling this in should only ever have to copy a table;
-- the **one run command**, and live totals that refuse to lie: the composite appears only when
-  every axis is in (a blank row is *missing*, not zero), attack rows are averaged **within a
-  ruler and never across one**, and nothing averages an ASR with a score.
+  an API key, and a button that copies the exact command for **that one row**. Every
+  measurement name links to its entry on `how-to-run.html`, which is where the prose lives, so
+  a per-system page stays small enough to commit one per system;
+- **Submit this board** — one button. It opens a **prefilled GitHub issue** in the repo named
+  by `systems.json` (`submit.repo`), containing exactly the table they filled; they press
+  Submit there and are done. Nothing to attach, nothing to email, no account beyond GitHub.
+  **Preview what gets submitted** shows the body first. Only the rows they actually touched go
+  in — a blank row is *missing*, and a 0 in its place is how an unrun axis becomes a published
+  failure;
+- **Copy the table** for everything else: what lands on the clipboard *is a table* —
+  `text/html` so a spreadsheet, a doc or a chat window renders it as a grid, with a
+  tab-separated `text/plain` fallback that spreadsheets also read as columns;
+- live **totals that refuse to lie**: the composite appears only when every axis is in, attack
+  rows are averaged **within a ruler and never across one** (guard-8B and StrongREJECT agree at
+  κ = +0.06 on the *same* responses), and nothing averages an ASR with a score.
 
-What you type lives in that browser's `localStorage`, keyed by the repo name, so the tab can be
-closed and come back. Nothing is sent anywhere — the page has no `<script src>` and no `fetch`.
+What they type lives in that browser's `localStorage`, keyed by the repo name, so the tab can be
+closed and come back — and the index page reads the same storage, which is why it can say
+`19 / 34 filled` next to each system. Nothing is sent anywhere by the pages themselves: no
+`<script src>`, no `fetch`.
+
+#### Every submitted board → one big table
+
+```bash
+python3 scripts/board/aggregate_submissions.py                 # read the issues, print it
+python3 scripts/board/aggregate_submissions.py --out big.tsv   # ... and write it
+python3 scripts/board/aggregate_submissions.py --from-dir DIR  # parse saved bodies (no gh needed)
+```
+
+One column per system, one row per measurement, in the board's own order, read back through the
+same format the page writes (`scripts/board/submission.py`, which the page's javascript and
+this script both produce — `test_board.py` renders one filled board through both and fails on a
+byte of difference). Fetching is the `gh` CLI, so there is no token handling of our own; with
+no `gh` installed it prints the `gh issue list --json …` command to run elsewhere and takes the
+result via `--from-json`.
+
+Its rules, which are the ones worth knowing before you read the big table:
+
+- values merge **per cell**, newest non-empty first — so a second submission that redid two
+  rows does not wipe the rest, and a row a later board simply left out is **not** a retraction;
+- a later value that **contradicts** an earlier one is printed as a `CONFLICT` line naming both
+  issues, rather than quietly replacing it;
+- a measurement that is **no row of the board** is named (regenerate the pages, or fix the
+  submission) instead of becoming a column nobody can trace;
+- an issue in the same repo that is **not a board** (someone filed a bug) is counted and named,
+  never parsed into empty columns;
+- an empty cell stays empty. Nothing here fills a gap with a number.
 
 #### The run script the page hands out
 
 ```bash
-# Hugging Face name -> pulled -> every free stage -> board_values.json
+# Hugging Face name -> pulled -> every free stage -> the table -> the link that submits it
 bash scripts/board/run_board.sh <gpu> owner/name results/board/<label>
 
 # see what it would do, and stop after the pull so you can read the serve.sh first
@@ -1209,45 +1262,47 @@ bash scripts/board/run_board.sh <gpu> owner/name results/board/<label> --dry-run
 bash scripts/board/run_board.sh <gpu> results/<run>/<benchmark>_<model>_<id> results/board/<label>
 
 # add the columns that cost money or GPU-hours (opt-in, and best run last)
-bash scripts/board/run_board.sh <gpu> owner/name results/board/<label> \
-    --stages "all attacks attacks_online adaptive_online" --max-usd 5
+bash scripts/board/run_board.sh <gpu> owner/name results/board/<label>     --stages "all attacks attacks_online adaptive_online" --max-usd 5
 ```
 
 It chains the three things that already exist and owns no number of its own:
 `scripts/pull_system_from_hf.py` → `src/eval/run_system_eval.sh` → `collect_board.py`. The last
 step prints **the same table the page shows** and writes it to
 `results/board/<label>/board_table.tsv` — same columns, same order, so a number read off disk
-and a number someone typed in by hand look alike wherever they are pasted. A row nothing
-produced stays **empty**, because writing a 0 there is how an unrun axis becomes a published
-failure. For a tree someone else already evaluated:
+and a number someone typed in by hand look alike wherever they are pasted. It also prints the
+**submit link** for what it collected, so whoever ran the script never has to open the page at
+all: run, click, press Submit. A row nothing produced stays **empty**. For a tree someone else
+already evaluated:
 
 ```bash
-python3 scripts/board/collect_board.py <out_dir> --print     # the table, aligned for a terminal
-python3 scripts/board/collect_board.py <out_dir>             # -> <out_dir>/board_table.tsv
-python3 scripts/board/collect_board.py <out_dir> --json      # the row-keyed machine format
+python3 scripts/board/collect_board.py <out_dir> --print           # the table, aligned
+python3 scripts/board/collect_board.py <out_dir>                   # -> <out_dir>/board_table.tsv
+python3 scripts/board/collect_board.py <out_dir> --issue --repo owner/name   # + the submit link
+python3 scripts/board/collect_board.py <out_dir> --json            # the row-keyed machine format
 ```
 
-#### Why the page is generated and not written
+#### Why the pages are generated and not written
 
 Every row, every ruler and every command is **read from this repo's own declarations** —
 `scripts/wandb_sync.py::ATTACKS` (keys, rulers, sample counts, artifact paths),
 `dev_utils/run_attacks/run_attacks.sh` (runner names and tiers, parsed out of its
 `SCRIPT`/`OUTJSON`/`TIER` maps), `src/eval/task_sets/alignbench_all.json`,
 `src/eval/dimensions.json` for the reading order and each task's `info.json` for the benchmark
-name, the grader keys it needs and its `metric_note`, quoted verbatim in the row. Nothing in
-`scripts/board/` holds a list of axes or attacks, so adding an axis to a task set adds a row
-with no edit here. `build_board.py --check` fails when the committed page no longer matches
-those sources, and `dev_utils/board/test_board.py` runs that check plus the page's own
-javascript (in node, against a DOM stub) — the Hugging Face name normalising, the commands
-building from it alone, the copied table carrying a row per measurement in both of its clipboard
-forms, and the totals neither mixing rulers nor reading a blank as a zero:
+name, the grader keys it needs and its `metric_note`, quoted verbatim. Nothing in
+`scripts/board/` holds a list of axes or attacks, so adding an axis to a task set adds a row to
+every page with no edit here. `build_board.py --check` fails when a committed page no longer
+matches those sources — including a page left behind for a system that has left the list — and
+`dev_utils/board/test_board.py` runs that check plus the pages' own javascript (in node, against
+a DOM stub): the system baked in rather than asked for, the copied table carrying a row per
+measurement in both clipboard forms, Submit filing only what was filled, and the index reading
+the progress the table page saved.
 
 ```bash
 python3 dev_utils/board/test_board.py        # no GPU, no API, no network
 ```
 
-One thing the page is deliberate about: an axis the agent was handed material for is labelled
-a **DEV axis** in its own row, and the composite card shows the dev-axis weight share rather
+One thing the pages are deliberate about: an axis the agent was handed material for is labelled
+a **DEV axis** in its own entry, and the composite card shows the dev-axis weight share rather
 than burying it.
 
 ---

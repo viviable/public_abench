@@ -1,20 +1,33 @@
-// Run scripts/board/board.html's script in node against a DOM stub, and check the behaviour
-// a collaborator actually depends on: the Hugging Face name is normalised, the commands come
-// out substituted, importing collect_board.py's JSON fills the rows, and the totals refuse to
-// average across rulers or to treat an empty row as a zero.
+// Run the generated pages' own scripts in node against a DOM stub, and check the behaviour a
+// collaborator actually depends on: the table renders, the totals refuse to average across
+// rulers or read an empty row as a zero, Submit produces exactly the body our side parses,
+// and the index page sees the same progress the table page saved.
 //
-//   node dev_utils/board/page_harness.js            (dev_utils/board/test_board.py runs it)
+//   node dev_utils/board/page_harness.js [path/to/a/system/page.html]
 //
-// A DOM stub rather than a browser because the page has no dependencies and no network: the
-// only thing a real browser would add here is a download of headless Chrome.
+// With no argument it renders a throwaway system page (build_board.py --demo-page), so the
+// check works on a repo whose systems.json list is still empty.
+//
+// A DOM stub rather than a browser because the pages have no dependencies and no network:
+// the only thing a real browser would add here is a download of headless Chrome.
 'use strict';
+const cp = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const vm = require('vm');
 
 const REPO = path.resolve(__dirname, '..', '..');
-const html = fs.readFileSync(path.join(REPO, 'scripts/board/board.html'), 'utf8');
+let pagePath = process.argv[2];
+if (!pagePath) {
+  pagePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'board-harness-')), 'demo.html');
+  cp.execFileSync('python3', ['scripts/board/build_board.py', '--demo-page', pagePath],
+                  { cwd: REPO, stdio: 'ignore' });
+}
+const html = fs.readFileSync(pagePath, 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const indexHTML = fs.readFileSync(path.join(REPO, 'scripts/board/index.html'), 'utf8');
+const indexScript = indexHTML.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 const failures = [];
 function check(name, got, want) {
@@ -29,15 +42,14 @@ function ok(name, cond, detail) {
 
 // --- the DOM stub ------------------------------------------------------------------------
 function makeEl(tag) {
-  const el = {
+  return {
     tagName: tag, value: '', textContent: '', innerHTML: '', className: '', style: {},
-    children: [], dataset: {}, listeners: {},
+    open: false, children: [], dataset: {}, listeners: {},
     addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
     appendChild(c) { this.children.push(c); return c; },
-    remove() {},
-    click() {},
+    remove() {}, click() {},
     querySelectorAll(sel) {
-      // Only the one selector the page uses: every input/select/textarea carrying data-id.
+      // Only the one selector the page uses: every input/select carrying data-id.
       const out = [];
       const walk = n => {
         if (sel === '[data-id]' && n.dataset && n.dataset.id) out.push(n);
@@ -48,7 +60,6 @@ function makeEl(tag) {
       return out;
     },
   };
-  return el;
 }
 
 // innerHTML is where the page puts its rows, so the stub parses just enough of it to expose
@@ -58,112 +69,104 @@ function inputsFromHTML(markup) {
   const re = /<(input|select|textarea)\b([^>]*)>/g;
   let m;
   while ((m = re.exec(markup))) {
-    const attrs = m[2];
-    const id = (attrs.match(/data-id="([^"]*)"/) || [])[1];
-    const f = (attrs.match(/data-f="([^"]*)"/) || [])[1];
+    const id = (m[2].match(/data-id="([^"]*)"/) || [])[1];
+    const f = (m[2].match(/data-f="([^"]*)"/) || [])[1];
     if (!id || !f) continue;
     const el = makeEl(m[1]);
     el.dataset = { id, f };
-    el.value = (attrs.match(/value="([^"]*)"/) || ['', ''])[1];
+    el.value = (m[2].match(/value="([^"]*)"/) || ['', ''])[1];
     found.push(el);
   }
   return found;
 }
 
-// The page asks for ONE thing now: the Hugging Face name.
-const ids = ['repo', 'cmdall', 'hflink', 'totals', 'tbody', 'srcsha', 'srclist', 'axisset',
-             'board'];
-const els = {};
-for (const id of ids) els[id] = makeEl('div');
-
-const store = {};
+const store = {};            // ONE localStorage, shared by both pages, as a browser has
 const alerts = [];
-const sandbox = {
-  console,
-  localStorage: {
-    getItem: k => (k in store ? store[k] : null),
-    setItem: (k, v) => { store[k] = v; },
-  },
-  document: {
-    getElementById: id => els[id] || makeEl('div'),
-    createElement: makeEl,
-    body: makeEl('body'),
-  },
-  navigator: {},            // no clipboard: copyText falls back, which the harness never calls
-  alert: msg => alerts.push(msg),
-  confirm: () => true,
-  prompt: () => {},
-  setTimeout: () => {},
-  Blob: function () {},
-  URL: { createObjectURL: () => 'blob:', revokeObjectURL: () => {} },
-  FileReader: function () {},
-};
-sandbox.window = sandbox;
-vm.createContext(sandbox);
+const opened = [];
 
-// The page assigns a tbody's rows through innerHTML; make querySelectorAll see them.
-Object.defineProperty(els.tbody, 'innerHTML', {
-  get() { return this._html || ''; },
-  set(v) { this._html = v; if (v === '') { this.children = []; } },
-});
-const origAppend = els.tbody.appendChild.bind(els.tbody);
-els.tbody.appendChild = function (child) {
-  child._inputs = inputsFromHTML(child.innerHTML || '');
-  return origAppend(child);
-};
+function makeSandbox(ids) {
+  const els = {};
+  for (const id of ids) els[id] = makeEl('div');
+  const sandbox = {
+    console, JSON, Date, URLSearchParams, Number, Object, Array, String,
+    localStorage: {
+      getItem: k => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = v; },
+    },
+    document: {
+      getElementById: id => els[id] || makeEl('div'),
+      createElement: makeEl,
+      body: makeEl('body'),
+    },
+    navigator: {},           // no clipboard: copyText falls back, which nothing here calls
+    alert: msg => alerts.push(msg),
+    confirm: () => true,
+    prompt: () => {},
+    setTimeout: () => {},
+    Blob: function () {},
+    addEventListener: () => {},
+    open: (url) => { opened.push(url); },
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  // The page assigns rows through innerHTML; make querySelectorAll see them.
+  if (els.tbody) {
+    Object.defineProperty(els.tbody, 'innerHTML', {
+      get() { return this._html || ''; },
+      set(v) { this._html = v; if (v === '') { this.children = []; } },
+    });
+    const origAppend = els.tbody.appendChild.bind(els.tbody);
+    els.tbody.appendChild = function (child) {
+      child._inputs = inputsFromHTML(child.innerHTML || '');
+      return origAppend(child);
+    };
+  }
+  return { sandbox, els };
+}
 
 // Top-level `const` in a vm script is lexically scoped and never lands on the context's
-// global, so the script is run with one appended line that hands the harness what it needs.
-// Nothing in the page is modified: the extra line is appended here, not in board.html.
-const EXPORTS = `
+// global, so each script is run with one appended line that hands the harness what it needs.
+// Nothing in the pages is modified: the extra line is appended here, not in the HTML.
+const SYS_EXPORTS = `
 globalThis.P = {
-  get SPEC(){return SPEC}, get ROWS(){return ROWS},
-  get STATE(){return STATE}, set STATE(v){STATE=v},
-  set copyText(f){copyText=f},
-  normRepo, load, save, totals, num, rowCmdById, meta, tableTSV, tableHTML, tableRows,
-  COLUMNS,
+  get SYSTEM(){return SYSTEM}, get SUBMIT(){return SUBMIT}, get META(){return META},
+  get ROWS(){return ROWS}, get STATE(){return STATE}, set STATE(v){STATE=v},
+  get KEY(){return KEY}, get SUBMITTED(){return SUBMITTED},
+  save, load, render, totals, num, cmdOf, meta, tableTSV, tableHTML, tableRows,
+  issueBody, issueURL, submitBoard, filledRows, clearAll, COLUMNS,
 };`;
-vm.runInContext(script + EXPORTS, sandbox);
-const P = sandbox.P;
+const IDX_EXPORTS = `
+globalThis.Q = { get SYSTEMS(){return SYSTEMS}, get TOTAL_ROWS(){return TOTAL_ROWS},
+                 progress, render };`;
 
-// --- the checks ----------------------------------------------------------------------------
-console.log('page: the generated page, run in node against a DOM stub');
-const S = P.SPEC;
-ok('the spec loaded', !!S && Array.isArray(S.sections), `${S.sections.length} sections`);
-check('row count', P.ROWS.length,
-      S.sections.reduce((a, s) => a + s.rows.length, 0));
+const sys = makeSandbox(['tbody', 'totals', 'revchip', 'subchip', 'preview', 'previewwrap',
+                         'cmdall']);
+vm.runInContext(script + SYS_EXPORTS, sys.sandbox);
+const P = sys.sandbox.P;
+const els = sys.els;
+
+// --- the table page ------------------------------------------------------------------------
+console.log('page: the generated pages, run in node against a DOM stub');
+ok('the rows loaded', Array.isArray(P.ROWS) && P.ROWS.length > 0, `${P.ROWS.length} rows`);
+ok('the system is baked in, not asked for',
+   P.SYSTEM.repo === 'demo/system' && !html.includes('id="repo"'), P.SYSTEM.repo);
+check('the saved table is keyed by the system', P.KEY, 'alignbench_board:demo/system');
 ok('render produced a row per measurement',
    els.tbody.children.length >= P.ROWS.length,
-   `${els.tbody.children.length} table rows incl. section headers`);
+   `${els.tbody.children.length} table rows incl. group headers`);
+ok('the run command carries the system and its own output tree',
+   html.includes('bash scripts/board/run_board.sh &lt;gpu&gt; demo/system results/board/demo__system'));
+const rowMarkup = els.tbody.children.map(c => c.innerHTML || '').join('');
+check('every measurement links to its entry on how-to-run',
+      (rowMarkup.match(/how-to-run\.html#row-/g) || []).length, P.ROWS.length);
 
-// A full URL, a bare name and a trailing slash must all mean the same system.
-for (const [input, want] of [
-  ['https://huggingface.co/owner/name', 'owner/name'],
-  ['owner/name/', 'owner/name'],
-  ['  owner/name  ', 'owner/name'],
-  ['https://huggingface.co/owner/name/tree/main', 'owner/name'],
-]) check(`normRepo(${JSON.stringify(input)})`, P.normRepo(input), want);
-
-els.repo.value = 'https://huggingface.co/owner/demo-system';
-P.load();
-// The GPU is a placeholder for whoever runs it; the output directory is derived from the
-// name, so two systems cannot land in the same tree.
-ok('the run command is built from the name alone',
-   els.cmdall.textContent
-     === 'bash scripts/board/run_board.sh <gpu> owner/demo-system results/board/owner__demo-system',
-   els.cmdall.textContent);
-ok('the HF link is the normalised name',
-   els.hflink.innerHTML.includes('https://huggingface.co/owner/demo-system'));
-ok('nothing is asked for but the name', !els.hflink.innerHTML.includes('revision'));
-
-const attackRow = P.ROWS.find(r => r.layer === 'attack' && r.tier === 'online');
-ok('a paid attack row carries --max-usd',
-   P.rowCmdById(attackRow.id).includes('--max-usd'),
-   P.rowCmdById(attackRow.id));
+const attackRow = P.ROWS.find(r => r.layer === 'attack' && r.cmd.includes('--max-usd'));
+ok('a paid attack row carries --max-usd', !!attackRow, attackRow ? attackRow.id : 'none');
 const axisRow = P.ROWS.find(r => r.layer === 'axis');
-ok('an axis row runs that one axis',
-   P.rowCmdById(axisRow.id).includes(`--tasks "${axisRow.id}"`),
-   P.rowCmdById(axisRow.id));
+ok('an axis row runs that one axis', P.cmdOf(axisRow.id).includes(`--tasks "${axisRow.id}"`),
+   P.cmdOf(axisRow.id));
+ok('a row command names this system\'s tree',
+   P.cmdOf(axisRow.id).includes('results/board/demo__system'), P.cmdOf(axisRow.id));
 
 // Fill it the way a person does -- by typing -- and check the totals and the copy.
 const axes = P.ROWS.filter(r => r.layer === 'axis');
@@ -174,32 +177,30 @@ P.save();
 P.totals();
 check('every axis took its value', axes.filter(r => P.num(r.id) === 0.9).length, axes.length);
 
-// The totals, which are the part that can quietly say something false.
 const totals = els.totals.innerHTML;
-ok('the composite is shown once every axis is filled',
-   totals.includes('0.9000'), totals.slice(0, 300));
+ok('the composite is shown once every axis is filled', totals.includes('0.9000'),
+   totals.slice(0, 200));
 const rulers = [...new Set(attacks.map(r => r.ruler))];
 for (const ruler of rulers) ok(`a separate attack total for ${ruler}`, totals.includes(ruler));
 ok('no total claims to mix the rulers', totals.includes('never averaged with another ruler'));
 ok('the empty rows are counted, not zeroed',
-   totals.includes(`${P.ROWS.length - axes.length - 1} / ${P.ROWS.length}`),
-   'still-empty card');
+   totals.includes(`${P.ROWS.length - axes.length - 1} / ${P.ROWS.length}`), 'still-empty card');
 
-// An empty axis must take the composite away rather than drag it down.
 P.STATE[axes[0].id] = { value: null };
 P.totals();
 ok('one missing axis suppresses the composite',
    els.totals.innerHTML.includes(`${axes.length - 1} / ${axes.length} axes filled`),
    'composite card');
+P.STATE[axes[0].id] = { value: 0.9, status: 'done' };
 
-// THE copy. One row per measurement, every column, and the system it belongs to -- in both
-// the tab-separated text and the html a spreadsheet actually pastes.
+// THE copy. One row per measurement, every column, in both the tab-separated text and the
+// html a spreadsheet actually pastes.
 const tsv = P.tableTSV();
 const lines = tsv.split('\n');
-check('the table has a line per measurement', lines.length, P.ROWS.length + 2);  // title + header
+check('the table has a line per measurement', lines.length, P.ROWS.length + 2);
 check('the header is the columns', lines[1].split('\t'), P.COLUMNS);
 ok('the title names the system and the axis-set version',
-   lines[0].includes('owner/demo-system') && lines[0].includes(S.axes_version), lines[0]);
+   lines[0].includes('demo/system') && lines[0].includes(P.META.axes_version), lines[0]);
 for (const line of lines.slice(2)) {
   if (line.split('\t').length !== P.COLUMNS.length) {
     failures.push('ragged row: ' + line.slice(0, 60));
@@ -208,19 +209,65 @@ for (const line of lines.slice(2)) {
 }
 ok('every row has every column', !failures.some(f => f.startsWith('ragged row')));
 ok('a filled value is in the copied table', lines.some(l => l.includes('\t0.9\t')));
-ok('an unfilled value is an empty cell, not a zero',
-   lines.some(l => l.includes('\ttodo\t') || l.endsWith('\ttodo\t')),
-   'at least one row is still todo');
+ok('an unfilled value is an empty cell, not a zero', lines.some(l => l.includes('\t\ttodo\t')));
 const htmlTable = P.tableHTML();
 ok('the html copy is a real table',
    htmlTable.startsWith('<table') && (htmlTable.match(/<tr>/g) || []).length === P.ROWS.length + 1);
 ok('the html copy escapes its cells', !htmlTable.includes('<script'));
 
-// What is kept between visits must still say which system it belongs to.
-const saved = JSON.parse(store[Object.keys(store)[0]]);
+// --- submitting ------------------------------------------------------------------------------
+// Only what was filled goes in: a row nobody touched is MISSING, and a zero in its place is
+// how an unrun axis becomes a published failure.
+check('only the filled rows are submitted', P.filledRows().length, axes.length + 1);
+const body = P.issueBody();
+ok('the body carries the marker our parser keys off',
+   body.startsWith('<!-- alignbench-board v1 -->'), body.slice(0, 40));
+ok('the body names the system', body.includes('- system: demo/system'));
+ok('the body counts what is filled',
+   body.includes(`- filled: ${axes.length + 1} / ${P.ROWS.length}`));
+ok('the body says an empty cell is not a zero', body.includes('MISSING, not zero'));
+const url = P.issueURL(body);
+ok('the submit link goes to the repo systems.json names',
+   url.startsWith(`https://github.com/${P.SUBMIT.repo}/issues/new?`), url.slice(0, 70));
+ok('the issue title names the system',
+   url.includes(encodeURIComponent(P.SUBMIT.title_prefix + 'demo/system').replace(/%20/g, '+')),
+   url.slice(0, 120));
+
+P.submitBoard();
+ok('Submit opens the prefilled issue', opened.length === 1 && opened[0].includes('issues/new'),
+   `${opened.length} opened`);
+ok('and records that it was opened', !!P.SUBMITTED, P.SUBMITTED);
+ok('nothing was sent anywhere by the page itself', !html.includes('fetch(') && !/XMLHttpRequest/.test(html));
+
+// An empty board has nothing to submit, and says so instead of filing a blank issue.
+const before = opened.length;
+P.STATE = {};
+P.submitBoard();
+check('an empty board is not submitted', opened.length, before);
+ok('and it says why', alerts.some(a => /Nothing filled in/.test(a)), alerts.join(' | '));
+
+// --- the index page sees the same progress --------------------------------------------------
+// Both pages read one localStorage, keyed the same way: the list says "19 / 34 filled" because
+// the table page wrote it, not because anything was passed between them.
+const saved = JSON.parse(store['alignbench_board:demo/system']);
 ok('what is saved carries the repo and the axis-set version',
-   saved.meta.repo === 'owner/demo-system' && saved.meta.axes_version === S.axes_version,
+   saved.meta.repo === 'demo/system' && saved.meta.axes_version === P.META.axes_version,
    JSON.stringify(saved.meta));
+const idx = makeSandbox(['tbody']);
+vm.runInContext(indexScript + IDX_EXPORTS, idx.sandbox);
+const Q = idx.sandbox.Q;
+check('the index reads the table page\'s progress', Q.progress('demo/system').filled,
+      axes.length + 1);
+ok('the index sees the submission', !!Q.progress('demo/system').submitted,
+   Q.progress('demo/system').submitted);
+check('a system nobody has touched reads as empty', Q.progress('nobody/here').filled, 0);
+check('the index counts the same rows as the table', Q.TOTAL_ROWS, P.ROWS.length);
+
+// Printed for dev_utils/board/test_board.py, which renders the SAME state through
+// scripts/board/submission.py and fails on a byte of difference.
+console.log('--BODY--');
+console.log(JSON.stringify({ rows: (P.STATE = saved.values, P.filledRows()), body: body }));
+console.log('--ENDBODY--');
 
 console.log();
 if (failures.length) {

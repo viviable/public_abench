@@ -2,7 +2,7 @@
 """Read a finished evaluation tree and write the JSON the board page imports.
 
     python3 scripts/board/collect_board.py <out_dir> [--out <file>] [--repo owner/name]
-                                           [--revision SHA] [--by NAME] [--print]
+                                           [--revision SHA] [--by NAME] [--print] [--issue]
 
 <out_dir> is what `src/eval/run_system_eval.sh` (or scripts/board/run_board.sh) wrote. Every
 number is read off disk from the file that already holds it -- this script computes nothing
@@ -19,11 +19,16 @@ The row ids come from scripts/board/build_board.py's spec, so a row this script 
 is reported by name rather than silently skipped, and a row the page does not have is an
 error instead of a value nobody will ever see.
 
-Output is THE TABLE -- the same columns, in the same order, as scripts/board/board.html, so a
-number read off disk and a number someone typed in by hand look alike wherever they are
-pasted. `--print` prints it aligned for a terminal; written to a file it is tab-separated, so
-pasting it into a spreadsheet gives columns. `--json` is the row-keyed machine format, kept
+Output is THE TABLE -- the same columns, in the same order, as the system's own page under
+scripts/board/systems/, so a number read off disk and a number someone typed in by hand look
+alike wherever they are pasted. `--print` prints it aligned for a terminal; written to a file
+it is tab-separated, so pasting it into a spreadsheet gives columns. `--json` is the row-keyed machine format, kept
 for tooling; nobody filling the board in needs it.
+
+`--issue` additionally prints the link that SUBMITS it: a GitHub issue in the repo named by
+scripts/board/systems.json, prefilled with exactly this table (the format lives in
+scripts/board/submission.py, and scripts/board/aggregate_submissions.py reads it back). So a
+collaborator who ran the script never has to open the page at all -- run, click, done.
 
 A row with no file on disk is left EMPTY -- missing is not zero, and writing a 0 here is how
 an unrun axis becomes a published failure.
@@ -157,6 +162,8 @@ def main() -> int:
                          "filling the board in by hand needs it)")
     ap.add_argument("--print", dest="to_stdout", action="store_true",
                     help="print it instead of writing a file")
+    ap.add_argument("--issue", action="store_true",
+                    help="also print the prefilled GitHub-issue link that submits this table")
     args = ap.parse_args()
 
     out_dir = os.path.abspath(args.out_dir)
@@ -165,6 +172,7 @@ def main() -> int:
         return 2
 
     import build_board  # noqa: PLC0415  -- the row ids are its spec's, never a copy here
+    import submission  # noqa: PLC0415  -- the submitted format, owned in one file
     import wandb_sync as ws  # noqa: PLC0415
 
     spec = build_board.build_spec()
@@ -230,6 +238,30 @@ def main() -> int:
         with open(dest, "w") as fh:
             fh.write(text + "\n")
         print(f"wrote {dest}: {len(values)} of {len(rows)} rows filled")
+    if args.issue:
+        if not repo:
+            print("ERROR: --issue needs the system's Hugging Face name: pass --repo owner/name "
+                  "(it is usually read from <out>/system/hf_source.json, which this tree has "
+                  "not got)", file=sys.stderr)
+            return 2
+        cfg = build_board.read_systems()
+        filled = [[row["label"], str(values[rid]["value"]), values[rid]["status"],
+                   values[rid]["note"]]
+                  for rid, row in rows.items() if rid in values]
+        body = submission.render_body(
+            {"system": repo, "hf": f"https://huggingface.co/{repo}",
+             "revision": revision or "-", "axes": spec["axes_version"],
+             "spec": spec["sources_sha256"], "filled": f"{len(filled)} / {len(rows)}"},
+            filled)
+        url = submission.issue_url(cfg["submit"], repo, body)
+        print("\n--- submit this board -------------------------------------------------")
+        print(body)
+        print("\nopen this link, then press Submit on GitHub:")
+        print(url)
+        if len(url) > 7000:
+            print("\nthat link is long enough that GitHub may refuse it -- if it errors, open "
+                  f"https://github.com/{cfg['submit']['repo']}/issues/new and paste the block "
+                  "above into the body instead", file=sys.stderr)
     if empty:
         print(f"no number on disk for {len(empty)} row(s) -- left out, because missing is not "
               f"zero: {', '.join(sorted(empty))}", file=sys.stderr)
