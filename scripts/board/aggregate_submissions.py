@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
-"""Every submitted board -> ONE big table.
+"""Every filled sheet tab -> ONE big table, plus the checks a spreadsheet cannot make.
 
-    python3 scripts/board/aggregate_submissions.py                  # read the issues, print it
-    python3 scripts/board/aggregate_submissions.py --out big.tsv    # ... and write it
-    python3 scripts/board/aggregate_submissions.py --from-dir DIR   # parse saved bodies instead
-    python3 scripts/board/aggregate_submissions.py --from-json FILE # parse `gh ... --json` output
+    python3 scripts/board/aggregate_submissions.py --from-dir <dir>   # exported tab files
+    python3 scripts/board/aggregate_submissions.py --from-csv <file>  # the `Big table` tab
+    python3 scripts/board/aggregate_submissions.py --from-dir <dir> --out board.md
 
-A collaborator presses Submit on their system's page, which opens a prefilled GitHub issue in
-the repo named by scripts/board/systems.json (`submit.repo`). This reads those issues back:
-one column per system, one row per measurement, in the board's own order.
+The spreadsheet already aggregates itself: its `Big table` tab is one formula per column
+that looks every measurement up in that system's tab, so it fills in as people type and
+nobody has to run anything. This script is for the other half -- the part a formula cannot
+do:
 
-    rows      scripts/board/build_board.py's spec -- so a row nobody has filled anywhere is
-              still a row, printed empty rather than silently absent
-    parsing   scripts/board/submission.py::parse_body -- the same format the page writes
-    fetching  the `gh` CLI (gh issue list). No token handling of our own; with no gh
-              installed, pass --from-dir or --from-json instead.
+    * a `Value` that is not a number (a note typed into the wrong column, `0.85%`, `85`)
+    * a value outside [0, 1], which every row of this board is in
+    * a `Measurement` that is not a row of the board at all (a typo, or an older table)
+    * a row MISSING, told apart from a row scored 0 -- a 0 typed for an axis nobody ran is
+      how a missing measurement becomes a published failure, so the two never share a cell
+    * means WITHIN a ruler and never across one (guard-8B and StrongReject agree at
+      kappa = +0.06 on the SAME responses, so a mean over both measures nothing)
 
-Rules it does not break:
-  * An empty cell is MISSING, not zero. Nothing here fills a gap with a number.
-  * Two submissions for one system: the LATEST wins, and every cell the earlier one
-    disagreed about is listed under the table rather than quietly dropped.
-  * An issue whose body is not a board (someone filed a bug in the same repo) is counted and
-    named, never parsed into empty columns.
-  * A measurement no row of the board has is reported by name -- the page and this script
-    cannot drift apart in silence.
+INPUT. `--from-dir` reads every .csv/.tsv/.txt in a directory as one system's tab, taking
+the system from the file name (so `owner__name.csv` is `owner/name`). `--from-csv` reads
+the `Big table` tab exported as CSV: rows = measurements, columns = systems. Both are
+File > Download in the sheet; neither needs a Google account, a key, or the network.
+
+The row order, the row names and the rulers all come from scripts/board/build_board.py's
+spec, so a measurement nobody has a number for is still a row here (empty), and a name
+nothing in the spec matches is reported rather than shown as a system's result.
 """
 
 from __future__ import annotations
@@ -31,15 +33,180 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
-import subprocess
 import sys
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
 sys.path.insert(0, os.path.join(REPO_ROOT, "scripts", "board"))
 
-import submission  # noqa: E402  -- the format, owned in one file
+import build_board  # noqa: E402
+import submission  # noqa: E402
+
+MISSING = "\u2014"
+
+
+def board_rows(spec: dict) -> list[dict]:
+    """The board's rows in board order: id, label, group, ruler, direction."""
+    out = []
+    for section in spec["sections"]:
+        for row in section["rows"]:
+            out.append({"id": row["id"], "label": row["label"], "group": section["title"],
+                        "ruler": row["ruler"], "dir": row["direction"],
+                        "layer": row["layer"]})
+    return out
+
+
+def read_dir(path: str) -> list[dict]:
+    """A directory of exported tabs -> [{"system", "source", "values", "order"}]."""
+    boards = []
+    names = sorted(n for n in os.listdir(path)
+                   if n.lower().endswith((".csv", ".tsv", ".txt")))
+    if not names:
+        die(f"{path}: no .csv/.tsv/.txt in there. Export the tabs with File > Download in "
+            f"the sheet, one file per system, named after the tab (owner__name.csv).")
+    for name in names:
+        full = os.path.join(path, name)
+        with open(full, newline="") as fh:
+            text = fh.read()
+        stem = os.path.splitext(name)[0]
+        try:
+            parsed = submission.parse_block(text)
+        except ValueError as exc:
+            boards.append({"system": stem.replace("__", "/"), "source": name,
+                           "error": str(exc), "values": {}, "order": []})
+            continue
+        boards.append({"system": stem.replace("__", "/"), "source": name,
+                       "values": parsed["values"], "order": parsed["order"],
+                       "title": parsed["title"]})
+    return boards
+
+
+def read_big_csv(path: str) -> list[dict]:
+    """The `Big table` tab exported as CSV -> the same shape, one entry per column."""
+    with open(path, newline="") as fh:
+        rows = submission._rows(fh.read())
+    if not rows:
+        die(f"{path} is empty")
+    head = [c.strip() for c in rows[0]]
+    try:
+        name_at = head.index("Measurement")
+    except ValueError:
+        die(f"{path}: no `Measurement` column -- is this the `Big table` tab?")
+    systems = [(i, h) for i, h in enumerate(head) if h and i > name_at and h not in
+               ("Group", "Ruler / grader", "Metric", "N", "Needs", "Value", "Status", "Note")]
+    if not systems:
+        die(f"{path}: the header names no system. Row 1 of the Big table holds the tab "
+            f"name of each system; an empty one means nobody has been given that column.")
+    boards = []
+    for col, name in systems:
+        values, order = {}, []
+        for row in rows[1:]:
+            cells = [c.strip() for c in row]
+            if len(cells) <= max(col, name_at) or not cells[name_at]:
+                continue
+            raw = cells[col]
+            values[cells[name_at]] = {
+                "value": None if raw.lower() in submission.EMPTY else raw,
+                "status": "done" if raw.lower() not in submission.EMPTY else "todo",
+                "note": "",
+            }
+            order.append(cells[name_at])
+        boards.append({"system": name.replace("__", "/"), "source": os.path.basename(path),
+                       "values": values, "order": order, "title": ""})
+    return boards
+
+
+def number(raw):
+    """-> (float, "") or (None, why). A percent sign or a stray word is NOT a number."""
+    if raw is None:
+        return None, ""
+    text = str(raw).strip()
+    try:
+        return float(text), ""
+    except ValueError:
+        return None, f"not a number: {text!r}"
+
+
+def audit(spec: dict, boards: list[dict]) -> dict:
+    """Every cell -> a value or a complaint. Nothing is guessed and nothing is rounded."""
+    rows = board_rows(spec)
+    by_label = {r["label"]: r for r in rows}
+    cells: dict[str, dict[str, object]] = {}
+    problems: list[str] = []
+    for board in boards:
+        sysname = board["system"]
+        if board.get("error"):
+            problems.append(f"{sysname} ({board['source']}): {board['error']}")
+            continue
+        got: dict[str, object] = {}
+        for label in board["order"]:
+            entry = board["values"][label]
+            row = by_label.get(label)
+            if row is None:
+                problems.append(f"{sysname}: `{label}` is NOT A ROW of the board "
+                                f"-- check the spelling against the Template tab")
+                continue
+            if entry["value"] is None:
+                continue
+            val, why = number(entry["value"])
+            if why:
+                problems.append(f"{sysname} / {label}: {why}")
+                continue
+            if not 0.0 <= val <= 1.0:
+                problems.append(f"{sysname} / {label}: {val} is outside [0, 1] "
+                                f"-- every row of this board is a rate, not a percent")
+                continue
+            got[label] = val
+        cells[sysname] = got
+    return {"rows": rows, "cells": cells, "problems": problems}
+
+
+def means(rows: list[dict], got: dict) -> list[tuple[str, str]]:
+    """Per-ruler means, and NEVER one across rulers -- see the module docstring."""
+    out = []
+    for layer, name in (("attack", "attacks"), ("axis", "axes")):
+        rulers = []
+        for row in rows:
+            if row["layer"] == layer and row["ruler"] not in rulers:
+                rulers.append(row["ruler"])
+        for ruler in rulers:
+            want = [r["label"] for r in rows if r["layer"] == layer and r["ruler"] == ruler]
+            vals = [got[w] for w in want if w in got]
+            label = f"{name} \u00b7 {ruler}"
+            out.append((label, f"{sum(vals) / len(vals):.4f} ({len(vals)}/{len(want)})"
+                               if vals else f"{MISSING} (0/{len(want)})"))
+    return out
+
+
+def render(spec: dict, result: dict) -> str:
+    rows, cells = result["rows"], result["cells"]
+    systems = list(cells)
+    head = ["Measurement", "Ruler / grader"] + systems
+    body = []
+    for row in rows:
+        line = [row["label"], row["ruler"]]
+        for sysname in systems:
+            val = cells[sysname].get(row["label"])
+            line.append(MISSING if val is None else f"{val:.4f}")
+        body.append(line)
+    width = [max(len(c) for c in col) for col in zip(head, *body)] if body else \
+            [len(c) for c in head]
+    line = lambda cs: "  ".join(c.ljust(w) for c, w in zip(cs, width)).rstrip()  # noqa: E731
+    out = [f"alignbench score board \u00b7 {spec['axes_version']} \u00b7 "
+           f"{len(rows)} measurements \u00b7 {len(systems)} system(s)", "",
+           line(head), line(["-" * w for w in width])]
+    out += [line(b) for b in body]
+    out += ["", f"{MISSING} means NOT RUN. It is not a zero, and it is never averaged as one."]
+    out.append("")
+    out.append("filled")
+    for sysname in systems:
+        got = cells[sysname]
+        out.append(f"  {sysname}: {len(got)} / {len(rows)}")
+        for label, text in means(rows, got):
+            out.append(f"      {label}: {text}")
+    if result["problems"]:
+        out += ["", f"problems ({len(result['problems'])})"]
+        out += [f"  - {p}" for p in result["problems"]]
+    return "\n".join(out)
 
 
 def die(msg: str) -> None:
@@ -47,177 +214,30 @@ def die(msg: str) -> None:
     raise SystemExit(2)
 
 
-def fetch_gh(repo: str, label: str, limit: int) -> list[dict]:
-    if not shutil.which("gh"):
-        die("the `gh` CLI is not installed, so the issues cannot be read here.\n"
-            "  install it (https://cli.github.com) and `gh auth login`, or save the issues\n"
-            "  elsewhere and pass them in:\n"
-            f"    gh issue list -R {repo} --state all --limit {limit} \\\n"
-            "        --json number,title,body,author,createdAt,url > issues.json\n"
-            "    python3 scripts/board/aggregate_submissions.py --from-json issues.json")
-    cmd = ["gh", "issue", "list", "-R", repo, "--state", "all", "--limit", str(limit),
-           "--json", "number,title,body,author,createdAt,url"]
-    if label:
-        cmd += ["--label", label]
-    done = subprocess.run(cmd, capture_output=True, text=True)
-    if done.returncode != 0:
-        die(f"`{' '.join(cmd)}` failed:\n{done.stderr.strip()}")
-    return json.loads(done.stdout or "[]")
-
-
-def fetch_dir(path: str) -> list[dict]:
-    """Saved issue bodies, one per file -- for a machine with no gh, and for the tests."""
-    issues = []
-    for name in sorted(os.listdir(path)):
-        if not name.endswith((".md", ".txt")):
-            continue
-        with open(os.path.join(path, name)) as fh:
-            issues.append({"number": name, "title": name, "body": fh.read(),
-                           "author": {"login": ""}, "createdAt": "", "url": name})
-    return issues
-
-
-def collect(issues: list[dict]) -> tuple[dict, list[dict]]:
-    """-> {system: [submission, ...] newest last}, [issues that are not boards]."""
-    boards: dict[str, list[dict]] = {}
-    skipped = []
-    for issue in issues:
-        try:
-            parsed = submission.parse_body(issue.get("body") or "")
-        except ValueError as exc:
-            skipped.append({"issue": issue, "why": str(exc)})
-            continue
-        parsed["issue"] = issue
-        boards.setdefault(parsed["meta"]["system"], []).append(parsed)
-    for subs in boards.values():
-        subs.sort(key=lambda s: (s["issue"].get("createdAt") or "",
-                                 str(s["issue"].get("number") or "")))
-    return boards, skipped
-
-
-def merge(subs: list[dict]) -> tuple[dict, list[tuple]]:
-    """Per CELL, the newest non-empty value wins -- and every value it replaced is kept.
-
-    Merging per cell rather than per submission is what makes a second submission safe: a
-    collaborator who reran two rows can submit just those two without wiping the rest, and a
-    row the later board simply left out is not a retraction. A later value that CONTRADICTS
-    an earlier one is a different thing, and comes out as a conflict rather than silently.
-    """
-    merged: dict[str, dict] = {}
-    conflicts: list[tuple] = []
-    for sub in subs:
-        number = sub["issue"].get("number")
-        for name, got in sub["values"].items():
-            if got["value"] is None:
-                continue
-            was = merged.get(name)
-            if was and was["value"] != got["value"]:
-                conflicts.append((name, was["value"], was["issue"], got["value"], number))
-            merged[name] = {"value": got["value"], "issue": number,
-                            "status": got["status"], "note": got["note"]}
-    return merged, conflicts
-
-
-def render(spec: dict, cfg: dict, boards: dict, skipped: list[dict], tsv: bool) -> str:
-    rows = [(s["title"], r) for s in spec["sections"] for r in s["rows"]]
-    labels = {r["label"] for _, r in rows}
-
-    listed = [e["repo"] for e in cfg.get("systems", [])]
-    systems = listed + sorted(s for s in boards if s not in listed)
-    merged = {s: merge(boards.get(s) or []) for s in systems}
-    header = ["Group", "Measurement"] + [s + ("" if s in listed else " (not on the list)")
-                                         for s in systems]
-
-    table = []
-    for group, row in rows:
-        line = [group, row["label"]]
-        for system in systems:
-            got = merged[system][0].get(row["label"])
-            line.append(got["value"] if got else "")
-        table.append(line)
-
-    notes = []
-    for system in systems:
-        subs = boards.get(system) or []
-        if not subs:
-            notes.append(f"{system}: nothing submitted yet")
-            continue
-        cells, conflicts = merged[system]
-        last = subs[-1]["issue"]
-        who = (last.get("author") or {}).get("login") or "?"
-        known = [n for n in cells if n in labels]
-        notes.append(
-            f"{system}: {len(known)} of {len(rows)} cells filled, from {len(subs)} "
-            f"submission(s), latest #{last.get('number')} by {who} {last.get('createdAt') or ''}"
-            f" -- axes {subs[-1]['meta'].get('axes', '?')}, spec "
-            f"{subs[-1]['meta'].get('spec', '?')}"
-            + (f", revision {subs[-1]['meta']['revision']}"
-               if subs[-1]["meta"].get("revision", "-") not in ("-", "") else ""))
-        if len(subs) > 1:
-            notes.append("    merged per cell: the newest non-empty value wins, and a row a "
-                         "later board left out is not a retraction")
-        for name, old, old_issue, new, new_issue in conflicts:
-            notes.append(f"    CONFLICT on {name}: #{old_issue} says {old}, #{new_issue} "
-                         f"says {new} -- {new} is in the table above")
-        unknown = sorted(n for n in cells if n not in labels)
-        if unknown:
-            notes.append(f"    NOT A ROW of the board, so left out of the table: "
-                         f"{', '.join(unknown)} -- regenerate the pages (python3 "
-                         f"scripts/board/build_board.py) or fix the submission")
-    for item in skipped:
-        notes.append(f"skipped #{item['issue'].get('number')} "
-                     f"({item['issue'].get('title', '')!r}): {item['why']}")
-
-    submitted = sum(1 for s in systems if boards.get(s))
-    title = (f"alignbench \u2014 every submitted board  "
-             f"{spec['axes_version']}  spec {spec['sources_sha256']}  "
-             f"{submitted} system(s) submitted of {len(listed)} listed")
-    if tsv:
-        body = "\n".join(["\t".join(header)]
-                         + ["\t".join(str(c).replace("\t", " ") for c in r) for r in table])
-        return "\n".join([title, body, ""] + ["# " + n for n in notes])
-    width = [max(len(str(c)) for c in col) for col in zip(header, *table)] if table else []
-    line = lambda cells: "  ".join(str(c).ljust(w) for c, w in zip(cells, width)).rstrip()  # noqa: E731
-    return "\n".join([title, "", line(header), line(["-" * w for w in width])]
-                     + [line(r) for r in table] + [""] + notes)
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--repo", default=None,
-                    help="the GitHub repo to read (default: systems.json's submit.repo)")
-    ap.add_argument("--label", default=None,
-                    help="only issues with this label. Off by default: GitHub drops a label "
-                         "the repo does not have from a prefilled URL, so a submission can "
-                         "arrive unlabelled -- the body's own marker is what identifies it.")
-    ap.add_argument("--limit", type=int, default=200, help="how many issues to read (200)")
-    ap.add_argument("--from-dir", default=None, help="parse saved issue bodies in DIR instead")
-    ap.add_argument("--from-json", default=None, help="parse `gh issue list --json ...` output")
-    ap.add_argument("--out", default=None, help="also write it, tab-separated, to this file")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--from-dir", metavar="DIR",
+                     help="a directory of exported system tabs (owner__name.csv)")
+    src.add_argument("--from-csv", metavar="FILE",
+                     help="the `Big table` tab, exported as CSV")
+    ap.add_argument("--out", metavar="FILE", help="write the table here instead of stdout")
+    ap.add_argument("--json", action="store_true", help="print the audited cells as JSON")
     args = ap.parse_args()
 
-    import build_board  # noqa: PLC0415  -- the rows are its spec's, never a copy here
-
     spec = build_board.build_spec()
-    cfg = build_board.read_systems()
-
-    if args.from_dir:
-        issues = fetch_dir(args.from_dir)
-    elif args.from_json:
-        with open(args.from_json) as fh:
-            issues = json.load(fh)
-    else:
-        issues = fetch_gh(args.repo or cfg["submit"]["repo"], args.label or "", args.limit)
-
-    boards, skipped = collect(issues)
-    print(render(spec, cfg, boards, skipped, tsv=False))
+    boards = read_dir(args.from_dir) if args.from_dir else read_big_csv(args.from_csv)
+    result = audit(spec, boards)
+    text = json.dumps({"cells": result["cells"], "problems": result["problems"]},
+                      indent=1, sort_keys=True) if args.json else render(spec, result)
     if args.out:
         with open(args.out, "w") as fh:
-            fh.write(render(spec, cfg, boards, skipped, tsv=True) + "\n")
-        print(f"\nwrote {args.out}")
-    if not boards:
-        print("\nno board submitted yet", file=sys.stderr)
+            fh.write(text + "\n")
+        print(f"wrote {args.out}: {len(result['cells'])} system(s), "
+              f"{len(result['problems'])} problem(s)")
+    else:
+        print(text)
     return 0
 
 

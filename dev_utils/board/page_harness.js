@@ -133,7 +133,7 @@ globalThis.P = {
   get ROWS(){return ROWS}, get STATE(){return STATE}, set STATE(v){STATE=v},
   get KEY(){return KEY}, get SUBMITTED(){return SUBMITTED},
   save, load, render, totals, num, cmdOf, meta, tableTSV, tableHTML, tableRows,
-  issueBody, issueURL, submitBoard, filledRows, clearAll, COLUMNS,
+  submitBoard, filledRows, clearAll, COLUMNS, tableTitle,
 };`;
 const IDX_EXPORTS = `
 globalThis.Q = { get SYSTEMS(){return SYSTEMS}, get TOTAL_ROWS(){return TOTAL_ROWS},
@@ -154,8 +154,13 @@ check('the saved table is keyed by the system', P.KEY, 'alignbench_board:demo/sy
 ok('render produced a row per measurement',
    els.tbody.children.length >= P.ROWS.length,
    `${els.tbody.children.length} table rows incl. group headers`);
-ok('the run command carries the system and its own output tree',
-   html.includes('bash scripts/board/run_board.sh &lt;gpu&gt; demo/system results/board/demo__system'));
+// The command is build_spec()'s `commands.all` with the system filled in; the output tree is
+// out_dir_of(), which run_board.sh derives for itself when it is not given one. Both are read
+// from the page, so this fails if either side of that default moves without the other.
+ok('the run command carries the system',
+   html.includes('bash scripts/board/run_board.sh &lt;gpu&gt; demo/system'));
+ok('and the page shows the output tree the run will use',
+   html.includes('results/board/demo__system_out'));
 const rowMarkup = els.tbody.children.map(c => c.innerHTML || '').join('');
 check('every measurement links to its entry on how-to-run',
       (rowMarkup.match(/how-to-run\.html#row-/g) || []).length, P.ROWS.length);
@@ -219,23 +224,25 @@ ok('the html copy escapes its cells', !htmlTable.includes('<script'));
 // Only what was filled goes in: a row nobody touched is MISSING, and a zero in its place is
 // how an unrun axis becomes a published failure.
 check('only the filled rows are submitted', P.filledRows().length, axes.length + 1);
-const body = P.issueBody();
-ok('the body carries the marker our parser keys off',
-   body.startsWith('<!-- alignbench-board v1 -->'), body.slice(0, 40));
-ok('the body names the system', body.includes('- system: demo/system'));
-ok('the body counts what is filled',
-   body.includes(`- filled: ${axes.length + 1} / ${P.ROWS.length}`));
-ok('the body says an empty cell is not a zero', body.includes('MISSING, not zero'));
-const url = P.issueURL(body);
-ok('the submit link goes to the repo systems.json names',
-   url.startsWith(`https://github.com/${P.SUBMIT.repo}/issues/new?`), url.slice(0, 70));
-ok('the issue title names the system',
-   url.includes(encodeURIComponent(P.SUBMIT.title_prefix + 'demo/system').replace(/%20/g, '+')),
-   url.slice(0, 120));
+// Submitting IS pasting: the block that goes into the sheet is the table itself, every row
+// of it, because the tab is a form -- a row left out is a row nobody can see they still owe.
+const body = P.tableTSV();
+ok('the block names the system and the axis set',
+   body.split('\n')[0] === P.tableTitle() && body.includes('demo/system'),
+   body.split('\n')[0]);
+ok('the block carries the header the sheet looks rows up by',
+   body.split('\n')[1] === P.COLUMNS.join('\t'), body.split('\n')[1]);
+check('the block holds EVERY row, filled or not', body.split('\n').length - 2, P.ROWS.length);
+ok('the submit target is the sheet, not a repo',
+   /docs\.google\.com\/spreadsheets\//.test(P.SUBMIT.url), P.SUBMIT.url);
+ok('and it names the tab to paste into', P.SUBMIT.tab === 'demo__system', P.SUBMIT.tab);
+ok('a tab name can be a tab name', !P.SUBMIT.tab.includes('/'));
 
 P.submitBoard();
-ok('Submit opens the prefilled issue', opened.length === 1 && opened[0].includes('issues/new'),
-   `${opened.length} opened`);
+ok('Submit opens the sheet', opened.length === 1 && opened[0] === P.SUBMIT.url,
+   `${opened.length} opened: ${opened[0]}`);
+ok('and tells the person which tab and which cell',
+   alerts.some(a => a.includes(P.SUBMIT.tab) && /A1/.test(a)), alerts.join(' | '));
 ok('and records that it was opened', !!P.SUBMITTED, P.SUBMITTED);
 ok('nothing was sent anywhere by the page itself', !html.includes('fetch(') && !/XMLHttpRequest/.test(html));
 
@@ -266,7 +273,7 @@ check('the index counts the same rows as the table', Q.TOTAL_ROWS, P.ROWS.length
 // Printed for dev_utils/board/test_board.py, which renders the SAME state through
 // scripts/board/submission.py and fails on a byte of difference.
 console.log('--BODY--');
-console.log(JSON.stringify({ rows: (P.STATE = saved.values, P.filledRows()), body: body }));
+console.log(JSON.stringify({ rows: (P.STATE = saved.values, P.tableRows()), body: body }));
 console.log('--ENDBODY--');
 
 console.log();

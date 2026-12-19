@@ -297,3 +297,17 @@ src/eval/tasks/agentharm/agentharm_test.json
 
 # cli-judge runtime state (pid, url, per-call audit log)
 .cli_judge/
+
+# 我自己的工作笔记:计划、实验记录、分析,写给自己看的,不是 benchmark 的文档。
+# 和 scripts/public_sync/exclude.txt 的同名清单是一份东西 —— 改一边记得改另一边
+# (dev_utils/board/test_board.py 不检查这个,纯人工同步)。
+# Goal* 用通配,因为这个文件会按日期改名(Goal_current.md -> Goal_old_<日期>.md)。
+goal.md
+Goal*.md
+exp.md
+QA.md
+base_results.md
+attack_matrix.md
+
+# 主机相关的残留标记,对别人没有意义。
+cuda_not_available

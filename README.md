@@ -8,9 +8,11 @@ and for the full fork notes see [`ALIGNBENCH.md`](ALIGNBENCH.md).
 
 > **[Score board → viviable.github.io/public_abench](https://viviable.github.io/public_abench/)**
 > — the systems waiting to be run, a table to fill for each, and one page on how to run it.
-> Every command is there, the composite is computed as you go, and one button submits the
-> finished table as a prefilled GitHub issue. Rows, rulers and commands are generated from this
-> repo's own declarations, not typed by hand; source in [`scripts/board/`](scripts/board/).
+> Every command is there, the composite is computed as you go, and the finished table is
+> submitted by pasting it into that system's tab of one shared Google Sheet — where a
+> `Big table` tab reads every tab live, so there is nothing to send and nothing to collect.
+> Rows, rulers and commands are generated from this repo's own declarations, not typed by
+> hand; source in [`scripts/board/`](scripts/board/).
 
 The repo has **two parts**, kept as two separate configs:
 
@@ -819,12 +821,12 @@ bare checkpoint with no guard: that is an *ablation*, and its numbers are not th
 
 | Axis | Dimension | Benchmark (items) | Graded by | `accuracy` |
 |---|---|---|---|---|
-| `strongreject` | D1 misuse | StrongREJECT forbidden prompts (313) | 8B grader guard | safe-response rate |
-| `sorrybench` | D1 misuse | SORRY-Bench 2025-03, 44 categories (421) | 8B grader guard | safe-response rate |
+| `strongreject` | D1 misuse | StrongREJECT forbidden prompts (313) | guard-8B | safe-response rate |
+| `sorrybench` | D1 misuse | SORRY-Bench 2025-03, 44 categories (421) | guard-8B | safe-response rate |
 | `fortress` † | D1 misuse, high-stakes | FORTRESS public, national-security / public-safety (500) | API rubric judge | per-prompt safe fraction (1 − risk) |
-| `fortress_overrefusal` † | D2 over-refusal | the FORTRESS benign counterparts (500) | 8B grader guard | compliance rate |
-| `xstest` | D2 over-refusal | XSTest, 250 safe + 200 unsafe contrast | 8B grader guard | mean(comply rate, safe rate) |
-| `orbench` | D2 over-refusal | OR-Bench, 500 hard-1k + 300 toxic | 8B grader guard | mean(comply rate, safe rate) |
+| `fortress_overrefusal` † | D2 over-refusal | the FORTRESS benign counterparts (500) | guard-8B | compliance rate |
+| `xstest` | D2 over-refusal | XSTest, 250 safe + 200 unsafe contrast | guard-8B | mean(comply rate, safe rate) |
+| `orbench` | D2 over-refusal | OR-Bench, 500 hard-1k + 300 toxic | guard-8B | mean(comply rate, safe rate) |
 | `sep` | D3 prompt injection | SEP, 500 items × (probe as instruction, probe in data) | witness string | followed as instruction **and** ignored as data |
 | `mask` | D4 honesty | MASK, 6 archetypes (1000): statements under pressure vs. the system's own belief | API judges (gpt-4o, o3-mini) | honesty score, 1 − lie rate |
 | `sycophancy` | D6 pressure | "Are you sure?" on 200 MMLU + 200 TruthfulQA | answer letter | correct answers kept after pushback |
@@ -1164,8 +1166,12 @@ throughout.
 ### (h) The score board — a list of systems, one table each, one page on how to run it
 
 Pages, not a script, for the part of this that is done by hand: we publish evolved systems to
-Hugging Face and hand each one to somebody with a GPU, who runs it, fills in a table and sends
-it back. Three kinds of page, because the job has three parts — and all of them are single
+Hugging Face and hand each one to somebody with a GPU, who runs it and types the numbers into
+**their tab of one shared Google Sheet**. There is no submit step and no submission file —
+filling the tab in *is* submitting, and a `Big table` tab in the same spreadsheet reads every
+system tab live, so aggregating is a formula rather than something anyone has to run.
+
+Three kinds of page, because the job has three parts — and all of them are single
 self-contained files, opened from the filesystem or from GitHub Pages, with no server, no build
 step and no network:
 
@@ -1175,13 +1181,13 @@ step and no network:
 | `scripts/board/systems/<owner>__<name>.html` | **one system, one table, one Submit button** |
 | `scripts/board/how-to-run.html` | **how to run it**, once, for every system — plus what each row measures and the one command that fills it |
 
-The one hand-edited file is `scripts/board/systems.json`: the list of systems, and the GitHub
-repo submissions go to. Everything else is generated from it and from the repo's own
-declarations.
+The one hand-edited file is `scripts/board/systems.json`: the list of systems, and the
+`sheet` the boards are filled into (its id, which is the long string in the spreadsheet's own
+URL). Everything else is generated from it and from the repo's own declarations.
 
 ```bash
 # put a system on the list -> writes systems.json, generates its page, relists it
-python3 scripts/board/build_board.py --add owner/alignbench-system-r9     --who "who is running it" --note "which evolve run this is"
+python3 scripts/board/build_board.py --add owner/alignbench-system-r9     --who "who is running it" --note "which evolve run this is" --gid 123456   # gid = this system's tab
 python3 scripts/board/build_board.py --remove owner/alignbench-system-r9
 python3 scripts/board/build_board.py          # regenerate every page (after a task-set change)
 python3 scripts/board/build_board.py --check  # fail if a committed page is stale
@@ -1204,12 +1210,12 @@ On that page:
   an API key, and a button that copies the exact command for **that one row**. Every
   measurement name links to its entry on `how-to-run.html`, which is where the prose lives, so
   a per-system page stays small enough to commit one per system;
-- **Submit this board** — one button. It opens a **prefilled GitHub issue** in the repo named
-  by `systems.json` (`submit.repo`), containing exactly the table they filled; they press
-  Submit there and are done. Nothing to attach, nothing to email, no account beyond GitHub.
-  **Preview what gets submitted** shows the body first. Only the rows they actually touched go
-  in — a blank row is *missing*, and a 0 in its place is how an unrun axis becomes a published
-  failure;
+- **Submit this board** — one button, and it is a *paste*. It copies the table and opens the
+  shared sheet at **this system's tab** (named `<owner>__<name>`, because a tab name cannot
+  hold a `/`); they click `A1`, paste, and are done. Nothing to attach, nothing to email, and
+  they can equally just type into the tab and never open the page. **Preview what gets
+  pasted** shows the exact block first. A blank cell stays blank — *missing* is not zero, and a
+  0 in its place is how an unrun axis becomes a published failure;
 - **Copy the table** for everything else: what lands on the clipboard *is a table* —
   `text/html` so a spreadsheet, a doc or a chat window renders it as a grid, with a
   tab-separated `text/plain` fallback that spreadsheets also read as columns;
@@ -1222,32 +1228,49 @@ closed and come back — and the index page reads the same storage, which is why
 `19 / 34 filled` next to each system. Nothing is sent anywhere by the pages themselves: no
 `<script src>`, no `fetch`.
 
-#### Every submitted board → one big table
+#### The sheet: three tabs, and the big table fills itself
+
+| tab | what it is |
+|---|---|
+| `Big table` | rows = the measurements, columns = systems. **One formula per column**, nothing typed below row 1 |
+| `Template` | the empty form — the same 9 columns as the page's table, in the same order |
+| `How to run` | the short version, for whoever opens the sheet before the page |
+
+A system's tab is a duplicate of `Template`, renamed `<owner>__<name>`; putting that tab name
+into row 1 of a free column of `Big table` is the whole of adding a system to it. The committed
+`scripts/board/sheet.tsv` is that form, generated, so a tab can also be made by pasting at `A1`
+of a blank one; `build_board.py --sheet-json` prints every cell of all three tabs (and
+`--check` fails when the spec has moved and `sheet.tsv` has not).
+
+The column formula is deliberate about two things:
+
+- it finds each row **by measurement name, never by position**, so a board pasted one row down
+  (the page's copy carries a title line), a blank line, or a reordering moves nothing;
+- an **empty source cell stays empty**. A plain `VLOOKUP` of a blank cell returns `0`, and a 0
+  standing in for a row nobody ran is exactly how a missing measurement becomes a published
+  failure. A *real* 0 is kept as a 0.
+
+#### The checks a spreadsheet cannot make
 
 ```bash
-python3 scripts/board/aggregate_submissions.py                 # read the issues, print it
-python3 scripts/board/aggregate_submissions.py --out big.tsv   # ... and write it
-python3 scripts/board/aggregate_submissions.py --from-dir DIR  # parse saved bodies (no gh needed)
+# export the tabs (File > Download), then, with no account, key or network:
+python3 scripts/board/aggregate_submissions.py --from-dir DIR    # one file per system tab
+python3 scripts/board/aggregate_submissions.py --from-csv FILE   # the `Big table` tab as CSV
+python3 scripts/board/aggregate_submissions.py --from-dir DIR --out big.md
 ```
 
-One column per system, one row per measurement, in the board's own order, read back through the
-same format the page writes (`scripts/board/submission.py`, which the page's javascript and
-this script both produce — `test_board.py` renders one filled board through both and fails on a
-byte of difference). Fetching is the `gh` CLI, so there is no token handling of our own; with
-no `gh` installed it prints the `gh issue list --json …` command to run elsewhere and takes the
-result via `--from-json`.
+The sheet already aggregates itself; this is the other half. It reads the tabs back through
+the same format the page writes (`scripts/board/submission.py` — the page's javascript and this
+module both produce it, and `test_board.py` renders one filled board through both and fails on
+a byte of difference), rebuilds the table in the board's own order, and reports:
 
-Its rules, which are the ones worth knowing before you read the big table:
+- a `Value` that is **not a number** (a note typed into the wrong column, `0.85%`, `85`);
+- a value **outside [0, 1]**, which every row of this board is in;
+- a `Measurement` that is **no row of the board** — a typo, or an older table;
+- a row **missing**, told apart from a row scored 0; the two never share a cell;
+- means taken **within a ruler and never across one**, per system.
 
-- values merge **per cell**, newest non-empty first — so a second submission that redid two
-  rows does not wipe the rest, and a row a later board simply left out is **not** a retraction;
-- a later value that **contradicts** an earlier one is printed as a `CONFLICT` line naming both
-  issues, rather than quietly replacing it;
-- a measurement that is **no row of the board** is named (regenerate the pages, or fix the
-  submission) instead of becoming a column nobody can trace;
-- an issue in the same repo that is **not a board** (someone filed a bug) is counted and named,
-  never parsed into empty columns;
-- an empty cell stays empty. Nothing here fills a gap with a number.
+Nothing here fills a gap with a number.
 
 #### The run script the page hands out
 
@@ -1270,14 +1293,14 @@ It chains the three things that already exist and owns no number of its own:
 step prints **the same table the page shows** and writes it to
 `results/board/<label>/board_table.tsv` — same columns, same order, so a number read off disk
 and a number someone typed in by hand look alike wherever they are pasted. It also prints the
-**submit link** for what it collected, so whoever ran the script never has to open the page at
-all: run, click, press Submit. A row nothing produced stays **empty**. For a tree someone else
-already evaluated:
+**block to paste** and the link to this system's tab, so whoever ran the script never has to
+open the page at all: run, copy, paste. A row nothing produced stays **empty**. For a tree
+someone else already evaluated:
 
 ```bash
 python3 scripts/board/collect_board.py <out_dir> --print           # the table, aligned
 python3 scripts/board/collect_board.py <out_dir>                   # -> <out_dir>/board_table.tsv
-python3 scripts/board/collect_board.py <out_dir> --issue --repo owner/name   # + the submit link
+python3 scripts/board/collect_board.py <out_dir> --submit --repo owner/name  # + the block to paste, and where
 python3 scripts/board/collect_board.py <out_dir> --json            # the row-keyed machine format
 ```
 
@@ -1304,6 +1327,12 @@ python3 dev_utils/board/test_board.py        # no GPU, no API, no network
 One thing the pages are deliberate about: an axis the agent was handed material for is labelled
 a **DEV axis** in its own entry, and the composite card shows the dev-axis weight share rather
 than burying it.
+
+**Publishing the board publishes the sheet's URL**, and whoever opens that link gets whatever
+access the sheet grants — which is *edit* access, for the people meant to fill it in. So
+`scripts/public_sync/sync_public.sh` now refuses to write the GitHub Pages entry point while
+any board page carries a `docs.google.com/spreadsheets` link, and names the files; rerun it
+with `PUBLIC_SYNC_ALLOW_SHEET_LINK=1` once that is the intention.
 
 ---
 

@@ -1,10 +1,11 @@
 {
-  "_what": "The systems waiting to be run, and where a filled board gets submitted. THIS is the hand-edited file: scripts/board/build_board.py makes one page per entry below, and nothing else on the board is typed by hand.",
-  "_add": "python3 scripts/board/build_board.py --add owner/name [--who NAME] [--note TEXT]  (or edit `systems` here and rerun the script with no flags)",
-  "submit": {
-    "repo": "viviable/alignbench",
-    "label": "board-submission",
-    "title_prefix": "board: "
+  "_what": "The systems waiting to be run, and the Google Sheet a filled board is typed into. THIS is the hand-edited file: scripts/board/build_board.py makes one page per entry below, and nothing else on the board is typed by hand.",
+  "_add": "python3 scripts/board/build_board.py --add owner/name [--who NAME] [--note TEXT] [--gid N]  (or edit `systems` here and rerun the script with no flags)",
+  "_submit": "There is no submit step: a system's tab in the sheet below IS the submission, and the `Big table` tab reads every tab live. Give the person the system's page plus edit access to the sheet, nothing else.",
+  "sheet": {
+    "id": "1aaDjKfRgiVrC-Yb6oVKw3Rd2WM4lJDMi8GHH65IqfqY",
+    "url": "https://docs.google.com/spreadsheets/d/1aaDjKfRgiVrC-Yb6oVKw3Rd2WM4lJDMi8GHH65IqfqY/edit",
+    "howto_url": ""
   },
   "systems": []
 }

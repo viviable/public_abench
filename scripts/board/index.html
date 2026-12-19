@@ -97,36 +97,6 @@
        Hand that one page to whoever is running the system; they need nothing else.</p>
   </div>
 
-  <div class="card" style="margin-top:22px">
-    <h2 style="margin-top:0">What you are being asked for</h2>
-    <ol class="steps">
-      <li><b>One system each.</b> The Hugging Face name is on your page already &mdash; there
-          is nothing to type and nothing to pick.</li>
-      <li><b>One command.</b> It pulls the system, serves it through its own
-          <span class="mono">serve.sh</span>, runs the free stages and prints the table.
-          <a href="how-to-run.html">How to run it &rarr;</a></li>
-      <li><b>One table.</b> Numbers the script collected are printed for you; type in
-          whatever it could not run. An empty cell stays empty &mdash; missing is not zero.</li>
-      <li><b>One button.</b> Submit opens a prefilled GitHub issue in
-          <span class="mono">viviable/alignbench</span>. Nothing to attach, no file
-          to send, no account beyond GitHub.</li>
-    </ol>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary>Where these pages come from (and how to add a system)</summary>
-      <p>Rows, rulers and commands are generated from this repo's own declarations
-         (<span class="mono">scripts/wandb_sync.py, dev_utils/run_attacks/run_attacks.sh, src/eval/dimensions.json, src/eval/task_sets/alignbench_all.json</span>, hashed into
-         <span class="mono">7f1ff6a78608a39f</span>), so adding an axis to a task
-         set adds a row to every page with no edit here. The one hand-written file is
-         <span class="mono">scripts/board/systems.json</span> &mdash; the list above.</p>
-      <pre>python3 scripts/board/build_board.py --add owner/name [--who NAME] [--note TEXT]
-python3 scripts/board/build_board.py --remove owner/name
-python3 scripts/board/build_board.py            # regenerate every page
-python3 scripts/board/build_board.py --check    # fail if a page is stale</pre>
-    </details>
-  </div>
 
 </main>
 <script>

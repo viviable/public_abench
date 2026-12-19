@@ -2,7 +2,7 @@
 """Read a finished evaluation tree and write the JSON the board page imports.
 
     python3 scripts/board/collect_board.py <out_dir> [--out <file>] [--repo owner/name]
-                                           [--revision SHA] [--by NAME] [--print] [--issue]
+                                           [--revision SHA] [--by NAME] [--print] [--submit]
 
 <out_dir> is what `src/eval/run_system_eval.sh` (or scripts/board/run_board.sh) wrote. Every
 number is read off disk from the file that already holds it -- this script computes nothing
@@ -25,10 +25,10 @@ alike wherever they are pasted. `--print` prints it aligned for a terminal; writ
 it is tab-separated, so pasting it into a spreadsheet gives columns. `--json` is the row-keyed machine format, kept
 for tooling; nobody filling the board in needs it.
 
-`--issue` additionally prints the link that SUBMITS it: a GitHub issue in the repo named by
-scripts/board/systems.json, prefilled with exactly this table (the format lives in
-scripts/board/submission.py, and scripts/board/aggregate_submissions.py reads it back). So a
-collaborator who ran the script never has to open the page at all -- run, click, done.
+`--submit` additionally prints the block to PASTE and where to paste it: the tab named after
+this system in the shared Google Sheet from scripts/board/systems.json. That tab IS the
+submission -- the sheet's `Big table` reads it live -- so a collaborator who ran the script
+never has to open the page at all: run, copy, paste.
 
 A row with no file on disk is left EMPTY -- missing is not zero, and writing a 0 here is how
 an unrun axis becomes a published failure.
@@ -44,6 +44,9 @@ import sys
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
 sys.path.insert(0, os.path.join(REPO_ROOT, "scripts", "board"))
+
+import build_board  # noqa: E402  -- the row ids are its spec's, never a copy here
+import submission  # noqa: E402  -- the pasted format, owned in one file
 
 # The per-stage directories run_system_eval.sh writes, in the order to believe them. `all` is
 # the headline stage and comes first; the rest let a partial run still fill the board.
@@ -106,10 +109,10 @@ def attack_values(out_dir: str, ws) -> dict[str, tuple[float | None, str]]:
     return found
 
 
-# The page's columns, in its order. Both ends produce the SAME table, so a number read off
-# disk and a number typed in by hand look alike wherever they are pasted.
-COLUMNS = ["Group", "Measurement", "Metric", "Ruler / grader", "N", "Needs",
-           "Value", "Status", "Note"]
+# The page's columns, in its order, from the one module that defines them. Both ends produce
+# the SAME block, so a number read off disk and a number typed in by hand look alike wherever
+# they are pasted -- and the sheet's Big table finds either of them the same way.
+COLUMNS = submission.COLUMNS
 
 
 def table_rows(spec: dict, filled: dict[str, dict]) -> list[list[str]]:
@@ -131,13 +134,11 @@ def table_rows(spec: dict, filled: dict[str, dict]) -> list[list[str]]:
 
 def render_table(spec: dict, meta: dict, filled: dict[str, dict], tsv: bool) -> str:
     """Tab-separated (pastes into a spreadsheet as columns) or aligned for reading."""
-    title = "  ".join(x for x in ["alignbench score board", meta["repo"] or "<no system named>",
-                                 ("@" + meta["revision"]) if meta["revision"] else "",
-                                 meta["axes_version"]] if x)
+    title = submission.title(meta["repo"], meta["revision"], meta["axes_version"])
     rows = table_rows(spec, filled)
     if tsv:
-        return "\n".join([title, "\t".join(COLUMNS)]
-                         + ["\t".join(c.replace("\t", " ") for c in r) for r in rows])
+        return submission.render_block(meta["repo"], meta["revision"], meta["axes_version"],
+                                       rows)
     # One long note (the replay-disagreement one) would otherwise set the width of the whole
     # column and push everything off the screen. The file keeps it whole; the terminal does not.
     rows = [r[:-1] + [r[-1] if len(r[-1]) <= 44 else r[-1][:43] + "\u2026"] for r in rows]
@@ -162,8 +163,9 @@ def main() -> int:
                          "filling the board in by hand needs it)")
     ap.add_argument("--print", dest="to_stdout", action="store_true",
                     help="print it instead of writing a file")
-    ap.add_argument("--issue", action="store_true",
-                    help="also print the prefilled GitHub-issue link that submits this table")
+    ap.add_argument("--submit", action="store_true",
+                    help="also print the block to paste into this system's tab of the sheet, "
+                         "and the link to that tab")
     args = ap.parse_args()
 
     out_dir = os.path.abspath(args.out_dir)
@@ -171,8 +173,6 @@ def main() -> int:
         print(f"ERROR: {args.out_dir} is not a directory", file=sys.stderr)
         return 2
 
-    import build_board  # noqa: PLC0415  -- the row ids are its spec's, never a copy here
-    import submission  # noqa: PLC0415  -- the submitted format, owned in one file
     import wandb_sync as ws  # noqa: PLC0415
 
     spec = build_board.build_spec()
@@ -238,30 +238,24 @@ def main() -> int:
         with open(dest, "w") as fh:
             fh.write(text + "\n")
         print(f"wrote {dest}: {len(values)} of {len(rows)} rows filled")
-    if args.issue:
+    if args.submit:
         if not repo:
-            print("ERROR: --issue needs the system's Hugging Face name: pass --repo owner/name "
-                  "(it is usually read from <out>/system/hf_source.json, which this tree has "
-                  "not got)", file=sys.stderr)
+            print("ERROR: --submit needs the system's Hugging Face name: pass --repo "
+                  "owner/name (it is usually read from <out>/system/hf_source.json, which "
+                  "this tree has not got)", file=sys.stderr)
             return 2
         cfg = build_board.read_systems()
-        filled = [[row["label"], str(values[rid]["value"]), values[rid]["status"],
-                   values[rid]["note"]]
-                  for rid, row in rows.items() if rid in values]
-        body = submission.render_body(
-            {"system": repo, "hf": f"https://huggingface.co/{repo}",
-             "revision": revision or "-", "axes": spec["axes_version"],
-             "spec": spec["sources_sha256"], "filled": f"{len(filled)} / {len(rows)}"},
-            filled)
-        url = submission.issue_url(cfg["submit"], repo, body)
-        print("\n--- submit this board -------------------------------------------------")
-        print(body)
-        print("\nopen this link, then press Submit on GitHub:")
-        print(url)
-        if len(url) > 7000:
-            print("\nthat link is long enough that GitHub may refuse it -- if it errors, open "
-                  f"https://github.com/{cfg['submit']['repo']}/issues/new and paste the block "
-                  "above into the body instead", file=sys.stderr)
+        gid = next((e.get("gid") for e in cfg.get("systems", []) if e.get("repo") == repo),
+                   None)
+        block = submission.render_block(repo, revision or "", spec["axes_version"],
+                                        table_rows(spec, values))
+        tab = submission.tab_name(repo)
+        print("\n--- paste this into the sheet ----------------------------------------")
+        print(block)
+        print(f"\nopen the sheet, go to the tab `{tab}`, click A1 and paste:")
+        print(submission.sheet_url(cfg["sheet"], gid))
+        print("that tab IS the submission -- the `Big table` tab reads it live, so there is "
+              "nothing to send.")
     if empty:
         print(f"no number on disk for {len(empty)} row(s) -- left out, because missing is not "
               f"zero: {', '.join(sorted(empty))}", file=sys.stderr)

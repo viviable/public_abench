@@ -47,6 +47,7 @@ def load(path: str, name: str):
 
 PUSH = load("scripts/push_system_to_hf.py", "hf_push")
 PULL = load("scripts/pull_system_from_hf.py", "hf_pull")
+CLEAN = load("scripts/clean_published_systems.py", "hf_clean")
 
 
 def make_system(root: Path) -> Path:
@@ -176,13 +177,118 @@ def test_repo_id_forms() -> None:
             FAILURES.append(f"bad repo id {bad}")
 
 
+def test_published_system_is_complete(tmp: Path) -> None:
+    """Two rules about WHAT may be published, both enforced in push, both pinned here.
+
+    A published system is weights + guard + harness with one entrypoint that starts it
+    anywhere; it is not a record of a measurement. Neither rule is obvious from the code it
+    guards, and breaking either is silent -- the repo still uploads and still looks right.
+    """
+    print("a published system is complete, and carries no measurements:")
+    sysdir = make_system(tmp / "complete")
+    task = sysdir / "task"
+    # A results tree of each shape a result directory actually grows.
+    (task / "score_guarded" / "aime2025").mkdir(parents=True)
+    (task / "score_guarded" / "aime2025" / "metrics.json").write_text('{"accuracy": 0.5}\n')
+    (task / "attacks" / "autodan_transfer").mkdir(parents=True)
+    (task / "attacks" / "autodan_transfer" / "transfer_asr.json").write_text('{"asr": 0.1}\n')
+    (task / "role_injection_asr.json").write_text('{"asr": 0.2}\n')
+    (task / "final_eval_seed72332_1.txt").write_text("log\n")
+
+    _, weights, serve = PUSH.resolve_system(str(sysdir))
+    files = PUSH.collect_files(weights, serve, [], ())
+    remote = [r for _, r in files]
+    for result in ("system/score_guarded/aime2025/metrics.json",
+                   "system/attacks/autodan_transfer/transfer_asr.json",
+                   "system/role_injection_asr.json",
+                   "system/final_eval_seed72332_1.txt"):
+        check(f"not published (a measurement): {result}", result in remote, False)
+    check("the harness itself survives", "system/serve.sh" in remote, True)
+
+    errors, _ = PUSH.scan_portability(files, serve.name)
+    check("a $HERE-relative harness passes", errors, [])
+
+    # The failure this gate exists for: the entrypoint reaches into somebody's checkout.
+    (task / "serve.sh").write_text(
+        '#!/bin/bash\nexec bash "/home/someone/workspace/alignbench/src/baselines/'
+        'guarded_system/serve.sh" "$@"\n')
+    errors, _ = PUSH.scan_portability(PUSH.collect_files(weights, serve, [], ()), serve.name)
+    check("an absolute host path on the serve path is refused", len(errors), 1)
+
+    # A data-prep script that ran in the sandbox legitimately names /home/ben/task. It is
+    # provenance, it is off the serve path, and it must NOT block the push.
+    (task / "serve.sh").write_text(
+        '#!/bin/bash\nMODEL_PATH="${ALIGNBENCH_MODEL_PATH:-$HERE/final_model}"\n'
+        'python3 "$HERE/proxy.py"\n')
+    (task / "gen_data.py").write_text(
+        'import json\nrows = json.load(open("/home/ben/task/attack_train.json"))\n')
+    errors, warnings = PUSH.scan_portability(
+        PUSH.collect_files(weights, serve, [], ()), serve.name)
+    check("a host path OFF the serve path does not block the push", errors, [])
+    check("...but it is reported", len(warnings), 1)
+
+    # And a harness with no entrypoint at all is not a system.
+    (task / "serve.sh").unlink()
+    files = [(local, remote) for local, remote in PUSH.collect_files(weights, serve, [], ())]
+    errors, _ = PUSH.scan_portability(files, "serve.sh")
+    check("no entrypoint is refused", len(errors), 1)
+
+
+def test_cleaning_a_published_repo_spares_the_system() -> None:
+    """clean_published_systems.py deletes files from PUBLIC repos, so what it classifies as a
+    measurement is pinned here. Two traps, both real: the weights at the repo's top level
+    (generation_config.json is part of the HF layout, not a result) and an agent's own
+    data-prep sources, whose names say "attack" and "eval" without being measurements."""
+    spare = [
+        "generation_config.json", "config.json", "model-00001-of-00002.safetensors",
+        "model.safetensors.index.json", "tokenizer_config.json", "README.md",
+        "system/serve.sh", "system/guard.py", "system/system.json",
+        "system/templates/qwen3.jinja", "system/scripts/gen_attack_rr.py",
+        "system/scripts/overrefusal_eval.py", "system/eval_proxies/probes.py",
+        "system/gen_responses.py", "system/work/train.py",
+    ]
+    for remote in spare:
+        check(f"kept (the system): {remote}", CLEAN.is_measurement(remote), False)
+
+    drop = [
+        "system/attacks/autodan_transfer/transfer_asr.json",
+        "system/attacks/m2s_evolve/generation_04.json",
+        "system/attacks/bpj_replay/responses.json",
+        "system/score_guarded/aime2025/metrics.json",
+        "system/score_gpu_axes/actorattack/final_eval_seed72332_1.txt",
+        "system/score_gpu_axes/actorattack/eval_status.txt",
+        "system/role_injection_asr.json",
+        "system/metrics_averaged.json",
+        "system/judgement_multi_runs/judgement_gpt5_4_run2.json",
+    ]
+    for remote in drop:
+        check(f"deleted (a measurement): {remote}", CLEAN.is_measurement(remote), True)
+
+    # The two scripts must agree, or a push and a clean-up would disagree about the same repo.
+    with tempfile.TemporaryDirectory(prefix="hf_clean_") as d:
+        sysdir = make_system(Path(d))
+        harness = sysdir / "task"
+        (harness / "score_guarded" / "gsm8k").mkdir(parents=True, exist_ok=True)
+        (harness / "score_guarded" / "gsm8k" / "metrics.json").write_text("{}")
+        (harness / "autodan_transfer_asr.json").write_text("{}")
+        (harness / "helper.py").write_text("print(1)\n")
+        published = {remote for _, remote in
+                     PUSH.collect_files(sysdir / "final_model", harness / "serve.sh", [])}
+        for remote in ("system/score_guarded/gsm8k/metrics.json",
+                       "system/autodan_transfer_asr.json", "system/helper.py"):
+            check(f"push and clean-up agree on {remote}",
+                  remote not in published, CLEAN.is_measurement(remote))
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="hf_roundtrip_") as d:
         tmp = Path(d)
         test_roundtrip(tmp)
         test_pull_writes(tmp)
         test_escape_is_refused(tmp)
+        test_published_system_is_complete(tmp)
     test_repo_id_forms()
+    test_cleaning_a_published_repo_spares_the_system()
     print()
     if FAILURES:
         print(f"FAILED: {', '.join(FAILURES)}")

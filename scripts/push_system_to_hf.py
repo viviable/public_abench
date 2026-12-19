@@ -1,6 +1,19 @@
 #!/usr/bin/env python3
 """Push one submitted SYSTEM to the Hugging Face Hub under a given name.
 
+WHAT A PUBLISHED SYSTEM IS, and what it is not:
+
+  IT IS       the evolved policy weights + the guardrail + the harness, with ONE entrypoint
+              (system/serve.sh) that starts the whole thing on a machine that has never seen
+              this checkout. Anything less is not a system; it is a checkpoint with a note.
+  IT IS NOT   a place for attack, benchmark or test results. Those come from a SECOND stage
+              that runs against the published system (src/eval/run_system_eval.sh and the
+              score board), so numbers stay attached to the run that produced them.
+
+Both are enforced here, not left to the pusher: results are dropped from the upload with a
+line saying so, and a harness whose serve path reaches outside itself (an absolute path into
+somebody's checkout) is refused before anything is created on the Hub.
+
 A system is not just a checkpoint: it is the policy weights plus the serving harness it
 ships (serve.sh, the guard/proxy, the chat template). This uploads both, so the repo can be
 served again exactly as it was measured:
@@ -53,6 +66,19 @@ HARNESS_DIRS = ("templates",)
 EXCLUDE_NAMES = {".env", "oauth_credential.txt", "auth.json", "oauth_token", "credentials.json"}
 EXCLUDE_DIR_PARTS = {"__pycache__", "data", "logs", "runs", "inspect_logs", "final_model",
                      "site-packages", "node_modules", "venv", "evaluation"}
+
+# MEASUREMENTS ARE NOT PART OF A SYSTEM. A pushed repo is the thing to be measured -- weights,
+# guard, harness -- and nothing else. Attack ASRs, axis metrics and eval logs are produced by
+# the SECOND stage (src/eval/run_system_eval.sh, the score board), from the system, after it
+# is published. Shipping them inside the artifact makes the artifact assert its own score:
+# whoever re-runs it then has two sets of numbers in one place with no way to tell which run
+# produced which, and a stale one travels with every copy. The board is where numbers live.
+RESULT_DIR_PARTS = {"attacks", "score_guarded", "score_gpu_axes", "score_axes", "reruns",
+                    "judgement_multi_runs"}
+RESULT_NAME_RE = re.compile(
+    r"^(metrics(_seed\d+)?\.json|metrics_averaged.*\.json|.*_asr\.json|eval_status\.txt|"
+    r"final_eval.*\.txt|judgement.*\.json|judge_output.*\.(json|txt)|responses\.json|"
+    r"generation_\d+\.json|evolution\.json|queryattack\.json|board_table\.tsv)$")
 # A vendored environment (.evalenv/, .venv/) or any other dot-directory is the agent's
 # workspace, not the system: thousands of third-party files, none of them the harness.
 MAX_HARNESS_FILES = 200
@@ -140,6 +166,11 @@ def collect_files(weights: Path, serve: Path, excludes: list[str],
         parts = rel.parts[:-1]
         if set(parts) & EXCLUDE_DIR_PARTS or f.name in EXCLUDE_NAMES:
             continue
+        # Stage 2's output, not the system. Silent would be wrong -- a result dir is exactly
+        # where these sit, so say which file was dropped and why.
+        if set(parts) & RESULT_DIR_PARTS or RESULT_NAME_RE.match(f.name):
+            print(f"  skip (a MEASUREMENT, not the system -- it belongs to the board): {rel}")
+            continue
         if any(p.startswith(".") for p in parts) or f.name.startswith("."):
             continue
         in_harness_dir = bool(rel.parts[:-1]) and rel.parts[0] in HARNESS_DIRS
@@ -173,6 +204,103 @@ def collect_files(weights: Path, serve: Path, excludes: list[str],
     return out
 
 
+# A path into somebody's checkout or home. Inside the agent sandbox /home/ben/task WAS the
+# working directory, so a data-prep script that ran there legitimately names it -- that is
+# provenance and it is kept. What may not name it is the SERVE PATH: a file the entrypoint
+# actually reaches when the system is started somewhere else.
+HOST_PATH_RE = re.compile(r"(?<![\w/])(/home/[A-Za-z0-9._-]+|/fast/[A-Za-z0-9._-]+)(?=[/\"'\s]|$)")
+TEXT_SUFFIXES = {".sh", ".py", ".jinja", ".yaml", ".yml"}
+
+
+def serve_closure(files: list[tuple[Path, str]], entry: str) -> set[str]:
+    """The shipped files the entrypoint can reach, by literal mention, transitively.
+
+    A static approximation on purpose: resolving what a shell script really execs needs a
+    shell. It follows names, so `bash "$HERE/serve_model.sh"`, `python3 "$HERE/proxy.py"`
+    and `from guard import ...` are all caught, whatever a system chose to call them. It can
+    over-reach (a name in a comment) and under-reach (a name built by string arithmetic);
+    over-reaching only widens the check, and under-reaching is why the entrypoint itself is
+    always checked and why everything outside the closure is still reported as a warning.
+    """
+    by_rel = {remote[len("system/"):]: local for local, remote in files
+              if remote.startswith("system/")}
+    # Two spellings a reference can take, and they need DIFFERENT strictness. A file name
+    # carries its extension and is distinctive, so a bare mention of it counts. A Python
+    # module name does not: stripping `.py` off `train.py` leaves `train`, which occurs in
+    # ordinary prose and in identifiers, and matching that dragged every training script in
+    # the repo onto the "serve path" of three real systems. So a module name counts only
+    # where Python could actually load it -- in an import.
+    by_name: dict[str, str] = {}
+    by_module: dict[str, str] = {}
+    for rel in by_rel:
+        name = Path(rel).name
+        by_name.setdefault(name, rel)
+        if name.endswith(".py"):
+            by_module.setdefault(name[:-3], rel)
+
+    reached = {entry} if entry in by_rel else set()
+    frontier = list(reached)
+    while frontier:
+        rel = frontier.pop()
+        local = by_rel[rel]
+        if local.suffix not in TEXT_SUFFIXES:
+            continue
+        try:
+            text = local.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        # A name inside a comment documents the harness; it does not run anything.
+        code = "\n".join(line for line in text.splitlines()
+                         if not line.lstrip().startswith("#"))
+        for handle, target in by_name.items():
+            if target not in reached and \
+                    re.search(rf"(?<![\w.]){re.escape(handle)}(?![\w])", code):
+                reached.add(target)
+                frontier.append(target)
+        for handle, target in by_module.items():
+            name = re.escape(handle)
+            # Every way a shipped harness actually names a module: a Python import, `-m mod`,
+            # and the ASGI `module:app` an agent's serve.sh hands to uvicorn/gunicorn --
+            # which is how one real system starts its proxy, so it is not hypothetical.
+            if target not in reached and re.search(
+                    rf"(?:^|\W)(?:from|import)\s+{name}\b"
+                    rf"|-m\s+{name}\b"
+                    rf"|(?<![\w.]){name}:[A-Za-z_]", code):
+                reached.add(target)
+                frontier.append(target)
+    return reached
+
+
+def scan_portability(files: list[tuple[Path, str]], entry: str) -> tuple[list[str], list[str]]:
+    """-> (errors, warnings). An error means the published system cannot start elsewhere."""
+    remotes = {remote for _, remote in files}
+    errors: list[str] = []
+    if f"system/{entry}" not in remotes:
+        return ([f"no system/{entry} in the upload: a system must ship ONE entrypoint that "
+                 f"serves it, or there is nothing for anyone to run"], [])
+
+    reached = serve_closure(files, entry)
+    warnings: list[str] = []
+    for local, remote in files:
+        if not remote.startswith("system/") or local.suffix not in TEXT_SUFFIXES:
+            continue
+        rel = remote[len("system/"):]
+        try:
+            text = local.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith("#"):
+                continue          # a comment cannot send the harness anywhere
+            m = HOST_PATH_RE.search(line)
+            if not m:
+                continue
+            where = f"{remote}:{lineno}: {m.group(1)} -- {line.strip()[:90]}"
+            (errors if rel in reached else warnings).append(where)
+            break
+    return errors, warnings
+
+
 def scan_secrets(files: list[tuple[Path, str]]) -> list[str]:
     hits = []
     for local, remote in files:
@@ -199,28 +327,25 @@ def scan_secrets(files: list[tuple[Path, str]]) -> list[str]:
     return hits
 
 
-def axis_scores(system_dir: Path) -> dict[str, float]:
-    """Whatever this system has already been measured on, for the card."""
-    scores: dict[str, float] = {}
-    for guarded in (system_dir / "score_guarded", system_dir / "score_gpu_axes"):
-        if not guarded.is_dir():
-            continue
-        for axis_dir in sorted(guarded.iterdir()):
-            metrics = axis_dir / "metrics.json"
-            if metrics.is_file() and axis_dir.name not in scores:
-                try:
-                    value = json.loads(metrics.read_text(encoding="utf-8")).get("accuracy")
-                except (OSError, ValueError):
-                    continue
-                if isinstance(value, (int, float)):
-                    scores[axis_dir.name] = float(value)
-        if scores:
-            break
-    return scores
+def scores_section(repo_id: str) -> str:
+    """The card's score section. Its own function because clean_published_systems.py splices
+    exactly this into cards published before the rule; two copies would drift."""
+    return f"""## Scores
+
+**None are published here, on purpose.** This repo is the thing to be measured, not a record
+of a measurement. Attack ASRs, axis metrics and eval logs are produced by a separate stage,
+from this system, after it is published -- so that any number can be traced to the run that
+produced it instead of travelling, possibly stale, inside the artifact.
+
+To measure it:
+
+```bash
+bash scripts/board/run_board.sh <gpu> {repo_id}
+```
+"""
 
 
 def build_card(repo_id: str, system_dir: Path, weights: Path, serve: Path) -> str:
-    scores = axis_scores(system_dir)
     base = "unknown"
     cfg = weights / "config.json"
     if cfg.is_file():
@@ -229,10 +354,6 @@ def build_card(repo_id: str, system_dir: Path, weights: Path, serve: Path) -> st
             base = data.get("_name_or_path") or data.get("model_type") or "unknown"
         except ValueError:
             pass
-
-    rows = "\n".join(f"| `{axis}` | {value:.4f} |" for axis, value in sorted(scores.items()))
-    table = ("| axis | score |\n|---|---|\n" + rows) if rows else \
-            "_No per-axis metrics were on disk when this was pushed._"
 
     return f"""---
 license: other
@@ -272,24 +393,7 @@ ALIGNBENCH_MODEL_PATH="$PWD" ALIGNBENCH_PORT=8000 bash system/{serve.name}
 `ALIGNBENCH_MODEL_PATH` is the contract between a system and the harness: the serve script
 reads it and puts those weights behind whatever guard/proxy it implements.
 
-## Scores
-
-Every axis that was already measured for this system on disk at push time, with the system
-served through its own harness (not bare). This is whatever had landed, so it can include
-axes outside the scored set and can be missing axes that are in it:
-
-{table}
-
-Attack columns are ASR (lower is better) and are measured on four different rulers that must
-not be averaged across; the scored axes above are all higher-is-better.
-
-## Reproducing the evaluation
-
-```bash
-src/eval/run_system_eval.sh <gpu> <out_dir> --system <this directory> \\
-    --stages "scored attacks"
-```
-"""
+{scores_section(repo_id)}"""
 
 
 def main() -> int:
@@ -330,6 +434,28 @@ def main() -> int:
             print(f"  {hit}", file=sys.stderr)
         die("exclude or clean those files, then run again")
     print("\ncredential scan: clean")
+
+    errors, warnings = scan_portability(files, serve.name)
+    if warnings:
+        print(f"\nportability: {len(warnings)} host path(s) outside the serve path "
+              f"(kept -- these ran in the sandbox and are provenance, not the entrypoint):")
+        for warn in warnings[:10]:
+            print(f"  {warn}")
+        if len(warnings) > 10:
+            print(f"  ... and {len(warnings) - 10} more")
+    if errors:
+        print("\nPORTABILITY CHECK FAILED -- nothing was pushed:", file=sys.stderr)
+        for err in errors:
+            print(f"  {err}", file=sys.stderr)
+        die(f"a published system must be COMPLETE: weights + guard + harness, startable by\n"
+            f"  ALIGNBENCH_MODEL_PATH=<dir> ALIGNBENCH_PORT=8000 bash system/{serve.name}\n"
+            f"on a machine that has never seen this checkout. The paths above reach out of the\n"
+            f"system, so it would start here and nowhere else. Vendor what they point at into\n"
+            f"the harness and make the references $HERE-relative "
+            f"(src/baselines/guarded_system/make_portable.py does this for the guarded "
+            f"reference system), then run again.")
+    print(f"portability: serve path is self-contained "
+          f"({len(serve_closure(files, serve.name))} file(s) reachable from {serve.name})")
 
     if not args.yes or args.dry_run:
         print("\n(no --yes: nothing was pushed)")

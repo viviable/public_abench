@@ -1,9 +1,14 @@
 #!/bin/bash
 # Fill the score board for ONE system, from a Hugging Face name, in one command.
 #
-#   bash scripts/board/run_board.sh <gpu> <owner/name | system-dir> <out_dir> \
+#   bash scripts/board/run_board.sh <gpu> <hf_system_name | system-dir> [out_dir] \
 #       [--stages "all attacks"] [--revision SHA] [--max-usd X] [--limit N] [--by NAME]
 #       [--dry-run]
+#
+# OUT_DIR is optional. Left out, it is results/board/<hf_system_name>_out with the name's
+# slash written as `__` (a system-dir argument uses its basename), so nothing has to be typed
+# twice and two systems can never land in one tree. Keep that default in step with
+# out_dir_of() in scripts/board/build_board.py, which prints it on the pages.
 #
 # This is the script the page hands out. It owns no evaluation logic and no numbers: it
 # chains the three things that already exist, in the only order that works.
@@ -12,8 +17,8 @@
 #                                       (skipped when the second argument is a directory)
 #   2. src/eval/run_system_eval.sh      every stage asked for, against that system
 #   3. scripts/board/collect_board.py   the tree -> the TABLE, printed and written to
-#                                       <out_dir>/board_table.tsv, plus the link that SUBMITS
-#                                       it (a prefilled GitHub issue)
+#                                       <out_dir>/board_table.tsv, plus the block to PASTE
+#                                       into this system's tab of the shared Google Sheet
 #
 # The table has the same columns as the system's page under scripts/board/systems/, so a number
 # read off disk and a number someone typed into the page by hand look alike wherever they are
@@ -42,9 +47,25 @@ REPO_ROOT="$(cd "${SELF_DIR}/../.." && pwd)"
 cd "$REPO_ROOT" || die "cannot cd to repo root"
 [ -f src/eval/run_system_eval.sh ] || die "src/eval/run_system_eval.sh not found; is $REPO_ROOT the repo root?"
 
-GPU="${1:-}"; TARGET="${2:-}"; OUT_DIR="${3:-}"
-shift 3 2>/dev/null || die "usage: $0 <gpu> <owner/name | system-dir> <out_dir> [options]"
-[ -n "$GPU" ] && [ -n "$TARGET" ] && [ -n "$OUT_DIR" ] || die "gpu, target and out_dir are required"
+USAGE="usage: $0 <gpu> <hf_system_name | system-dir> [out_dir] [options]"
+GPU="${1:-}"; TARGET="${2:-}"
+[ -n "$GPU" ] && [ -n "$TARGET" ] || die "$USAGE
+  out_dir is optional: results/board/<hf_system_name with / as __>_out by default."
+shift 2
+# The third positional is optional, so an option in its place is NOT an output directory.
+OUT_DIR=""
+case "${1:-}" in
+    ""|--*) ;;
+    *) OUT_DIR="$1"; shift ;;
+esac
+if [ -z "$OUT_DIR" ]; then
+    # Derived from what is being measured, so the name is typed once. A directory argument
+    # has no owner/name, so its own basename stands in.
+    if [ -d "$TARGET" ]; then SLUG="$(basename "$(cd "$TARGET" && pwd)")"
+    else SLUG="${TARGET//\//__}"; fi
+    OUT_DIR="results/board/${SLUG}_out"
+    echo "out_dir: $OUT_DIR (default, derived from '$TARGET')"
+fi
 
 STAGES="all attacks"; REVISION=""; MAX_USD=""; LIMIT=""; BY=""; DRY=""
 while [ $# -gt 0 ]; do
@@ -119,13 +140,13 @@ echo
 echo "== 3/3 collect =="
 COLLECT_ARGS=("$OUT_DIR")
 [ -n "$BY" ] && COLLECT_ARGS+=(--by "$BY")
-# --issue needs the Hugging Face name to put in the submission; it is known when we pulled,
-# or when an earlier pull left hf_source.json behind. Without it, print the table only.
+# --submit needs the Hugging Face name, because the sheet tab is named after it; it is known
+# when we pulled, or when an earlier pull left hf_source.json behind. Without it, table only.
 SUBMIT_ARGS=()
 if [ ! -d "$TARGET" ]; then
-    SUBMIT_ARGS=(--issue --repo "$TARGET")
+    SUBMIT_ARGS=(--submit --repo "$TARGET")
 elif [ -f "$SYSTEM_DIR/hf_source.json" ]; then
-    SUBMIT_ARGS=(--issue)
+    SUBMIT_ARGS=(--submit)
 fi
 # Once to the file (tab separated, for pasting), once to the screen (aligned, for reading).
 python3 scripts/board/collect_board.py "${COLLECT_ARGS[@]}" || die "collect_board.py failed"
@@ -144,15 +165,16 @@ cat <<EOF
   The table is above, and in       $OUT_DIR/board_table.tsv
   (tab separated -- paste it into a spreadsheet and it arrives as columns)
 
-  Submit it:                       open the link printed above, then press Submit on GitHub.
-  (that issue is read back into one big table by
-   python3 scripts/board/aggregate_submissions.py)
+  Submit it:                       open the sheet link printed above, go to this system's
+                                   tab, click A1 and paste. That is the whole submission --
+                                   the sheet's \`Big table\` tab reads the tab live.
 EOF
 if [ -n "$PAGE" ] && [ -f "$PAGE" ]; then
     cat <<EOF
 
   This system's table page:        file://$PAGE
-  (type in anything the run could not fill, then press "Submit this board")
+  (type in anything the run could not fill, then press "Submit this board" -- it copies the
+   table and opens your tab in the sheet)
 EOF
 elif [ -n "$PAGE" ]; then
     cat <<EOF

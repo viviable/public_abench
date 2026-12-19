@@ -15,9 +15,11 @@ Three kinds of page, because the shape of the job has three parts:
 
 Nobody filling a board in is asked to type a system name: the name is what WE hand out, so it
 is baked into the page that person is sent, and the saved table is keyed by it. The Submit
-button opens a prefilled GitHub issue (scripts/board/submission.py owns that format), which
-scripts/board/aggregate_submissions.py reads back into one big table. No server, no account
-beyond GitHub, and nothing to attach.
+button copies the table and opens that system's TAB of one shared Google Sheet (`sheet` in
+systems.json): pasting it there IS the submission, and the sheet's `Big table` tab reads
+every tab live, so aggregating is a formula and not a step anyone has to take.
+scripts/board/submission.py owns the pasted block; scripts/board/aggregate_submissions.py
+reads the tabs back off-line for the checks a spreadsheet cannot make.
 
 The pages are single self-contained files -- no <script src>, no fetch -- so a collaborator
 opens one from the filesystem (or from GitHub Pages) with nothing installed.
@@ -54,6 +56,10 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import submission  # noqa: E402  -- the shared table/paste format
+
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # The board reports the set that supersedes the scored/held-out split: alignbench_all.
@@ -67,6 +73,13 @@ AXIS_SET = "alignbench_all"
 # an axis with required_api_keys is labelled "API judge", and anything left is the locally
 # served 8B grader guard (each task's info.json metric_note says which, verbatim, and the
 # page shows it).
+# The attacks and the guard-graded axes are the SAME ruler: one model (Qwen3Guard-Gen-8B),
+# one code path (src/eval/guard.py). The two names it used to carry on this board --
+# `guard-8B` for an attack row (scripts/wandb_sync.py writes that) and "local 8B grader
+# guard" for an axis -- made one ruler look like two, which is the opposite of what the
+# ruler label is for. One string, written here, used for both.
+GUARD_RULER = "guard-8B"
+
 RULE_GRADED = {
     "aime2025": "exact numeric match",
     "gpqamain": "multiple choice",
@@ -171,7 +184,7 @@ def axis_rows(ws, dims, task_set) -> list[dict]:
         elif task in RULE_GRADED:
             ruler = RULE_GRADED[task]
         else:
-            ruler = "local 8B grader guard"
+            ruler = GUARD_RULER
         rows_by_task[task] = {
             "id": task,
             "label": task,
@@ -272,7 +285,7 @@ def build_spec() -> dict:
             "id": task, "label": task, "layer": "axis_unscored",
             "what": (dims["unscored_axes"][task].split(".")[0] + "."),
             "metric": "score", "direction": "higher",
-            "ruler": ("API judge" if keys else RULE_GRADED.get(task, "local 8B grader guard")),
+            "ruler": ("API judge" if keys else RULE_GRADED.get(task, GUARD_RULER)),
             "n": None, "needs_gpu": True, "needs_api": bool(keys),
             "tier": "api" if keys else "free", "runner": task,
             "artifact": f"all/{task}/metrics.json", "stage": "all",
@@ -299,7 +312,7 @@ def build_spec() -> dict:
         "sections": sections,
         "commands": {
             "pull": "python3 scripts/pull_system_from_hf.py {repo} --yes --dest {out}/system",
-            "all": "bash scripts/board/run_board.sh {gpu} {repo} {out}",
+            "all": "bash scripts/board/run_board.sh {gpu} {repo}",
             "collect": "python3 scripts/board/collect_board.py {out} --print",
             "axis": 'bash dev_utils/run_evals/run_evals.sh {gpu} {out}/all'
                     ' --system {out}/system --tasks "{task}"',
@@ -436,7 +449,9 @@ def slug_of(repo: str) -> str:
 
 
 def out_dir_of(repo: str) -> str:
-    return "results/board/" + slug_of(repo)
+    """The directory run_board.sh writes into when it is not given one. Keep in step with
+    the same default in scripts/board/run_board.sh."""
+    return "results/board/" + slug_of(repo) + "_out"
 
 
 def read_systems() -> dict:
@@ -451,11 +466,14 @@ def read_systems() -> dict:
                 f"pages would write to the same saved table")
         seen.add(repo)
         entry["repo"] = repo
-    submit = cfg.get("submit") or {}
-    if not submit.get("repo"):
-        die(f"{SYSTEMS_JSON}: `submit.repo` must name the GitHub repo submissions go to")
-    submit.setdefault("title_prefix", "board: ")
-    submit.setdefault("label", "")
+    sheet = cfg.get("sheet") or {}
+    if not sheet.get("id"):
+        die(f"{SYSTEMS_JSON}: `sheet.id` must be the Google Sheet the boards are filled "
+            f"into -- it is the long id in the spreadsheet's own URL")
+    sheet.setdefault("url", "https://docs.google.com/spreadsheets/d/"
+                            + sheet["id"] + "/edit")
+    sheet.setdefault("howto_url", "")
+    cfg["sheet"] = sheet
     return cfg
 
 
@@ -489,6 +507,107 @@ def compact_rows(spec: dict, out: str) -> list[dict]:
                 "art": row["artifact"], "cmd": row_cmd(spec, row, out),
             })
     return rows
+
+
+# --------------------------------------------------------------------- the Google Sheet
+# The form a collaborator fills in is a TAB of one spreadsheet (`sheet` in
+# scripts/board/systems.json), so filling it in IS submitting: nothing to attach, mail, or
+# open an account for, and our side aggregates with formulas instead of a script somebody
+# has to remember to run. Three tabs:
+#
+#   Big table   rows = the measurements, columns = systems. Every column is one formula
+#               that looks into that system's tab, so it fills itself as people type.
+#   Template    the empty form -- the same 9 COLUMNS as the page's table, in the same
+#               order, so the page's copy button pastes straight into it. One tab per
+#               system is a copy of this, named slug_of(repo).
+#   How to run  the short version, for whoever opens the sheet before the page.
+#
+# The lookup is BY MEASUREMENT NAME, never by row number: a table pasted one row down (the
+# copy button brings a header row) still lands, and so does a row somebody reordered. The
+# `&""=""` test is what keeps an EMPTY source cell empty -- a VLOOKUP of a blank cell
+# returns 0, and a 0 standing in for an axis nobody ran is exactly how a missing number
+# becomes a published failure.
+SHEET_TSV = os.path.join("scripts", "board", "sheet.tsv")
+SHEET_TAB_TEMPLATE = "Template"
+SHEET_TAB_BIG = "Big table"
+SHEET_TAB_HOWTO = "How to run"
+SHEET_SCAN = 60          # rows of a system tab the lookup scans: 34 + any pasted header
+SHEET_SYSTEM_COLS = 12   # system columns the Big table ships with, D..O
+
+
+def sheet_template(spec: dict) -> list[list[str]]:
+    """The empty form: header + one row per measurement, `Value`/`Status`/`Note` blank."""
+    rows = [list(COLUMNS)]
+    for row in compact_rows(spec, out_dir_of("hf_system_name")):
+        rows.append([row["group"], row["label"], row["metric"], row["ruler"],
+                     row["n"], row["needs"], "", "", ""])
+    return rows
+
+
+def sheet_lookup(col: str, rows: int) -> str:
+    """The ONE formula a Big-table system column holds, in row 2; it spills down `rows`."""
+    block = f'INDIRECT("\'"&{col}$1&"\'!$B$1:$G${SHEET_SCAN}")'
+    look = f'VLOOKUP($A$2:$A${rows + 1}, {block}, 6, FALSE)'
+    return f'=ARRAYFORMULA(IFERROR(IF({look}&""="", "", {look}), ""))'
+
+
+def sheet_big(spec: dict) -> dict:
+    """The aggregate tab: fixed left-hand columns, plus the per-system lookup formula."""
+    rows = [["Measurement", "Group", "Ruler / grader"]]
+    for row in compact_rows(spec, out_dir_of("hf_system_name")):
+        rows.append([row["label"], row["group"], row["ruler"]])
+    n = len(rows) - 1
+    cols = [chr(ord("D") + i) for i in range(SHEET_SYSTEM_COLS)]
+    return {
+        "values": rows,
+        "formulas": [[sheet_lookup(c, n) for c in cols]],
+        "footer": [["filled (of %d)" % n]],
+        "footer_formulas": [[f'=SUMPRODUCT(--(${c}$2:${c}${n + 1}<>""))' for c in cols]],
+        "columns": cols,
+        "rows": n,
+    }
+
+
+def sheet_howto(spec: dict, cfg: dict) -> list[list[str]]:
+    sheet = cfg.get("sheet") or {}
+    run = spec["commands"]["all"].format(gpu="<gpu>", repo="hf_system_name", out="")
+    return [
+        ["alignbench score board \u2014 how to fill this in"],
+        [""],
+        ["1", "You were sent ONE system (a Hugging Face name, owner/name) and ONE tab of this "
+              "sheet, named after it. Fill in that tab only."],
+        ["2", "Run it. One command does every measurement in the table:"],
+        ["", run],
+        ["", "The full instructions, the per-row commands and what each row means are on "
+             "the how-to-run page: " + (sheet.get("howto_url") or "scripts/board/how-to-run.html")],
+        ["3", "Type each number into the `Value` column of your tab. `Status` and `Note` "
+              "are for anything that went wrong."],
+        ["4", "That is the whole submission \u2014 there is nothing to send. The `Big "
+              "table` tab reads your tab live."],
+        [""],
+        ["Three rules"],
+        ["", "A cell left EMPTY means NOT RUN. Never type 0 for a measurement you did not "
+             "run: 0 is a real score, and a wrong 0 reads as a system that failed."],
+        ["", "Never average across rulers. guard-8B and StrongReject agree at "
+             "kappa = +0.06 on the SAME responses, so a mean over both measures nothing."],
+        ["", "Attack rows are ASR: LOWER is better. Every other row: HIGHER is better. The "
+             "`Metric` column of your tab says which."],
+        [""],
+        ["Generated from " + ", ".join(spec["sources"]) + " \u2014 spec "
+         + spec["sources_sha256"][:12] + ". Do not hand-edit the Template tab; regenerate "
+         "with python3 scripts/board/build_board.py --sheet-json."],
+    ]
+
+
+def sheet_tsv(spec: dict) -> str:
+    """The Template block as TSV -- committed, so a new tab can be made without this script
+    (open a new tab, paste at A1) and so --check notices when the spec moves."""
+    head = ["# The alignbench score board form: paste at A1 of a new tab named after the",
+            "# system (owner/name with / written as __). Generated by",
+            "# scripts/board/build_board.py -- do not edit by hand.",
+            "#", "# A cell left empty means NOT RUN. Never type 0 for a row you did not run."]
+    body = ["\t".join(c.replace("\t", " ") for c in row) for row in sheet_template(spec)]
+    return "\n".join(head + [""] + body) + "\n"
 
 
 SYSTEM_JS = r"""
@@ -658,17 +777,6 @@ async function copyTable() {
   catch (e) { prompt("copy this:", tsv); }
 }
 
-// ISSUE BODY -- byte-identical to scripts/board/submission.py::render_body, which parses it
-// back on our side. dev_utils/board/test_board.py renders the same state through both and
-// fails on a single byte of difference, because a format with two implementations drifts.
-const MARKER = "<!-- alignbench-board v1 -->";
-const BODY_COLUMNS = ["Measurement", "Value", "Status", "Note"];
-const META_KEYS = ["system", "hf", "revision", "axes", "spec", "filled"];
-
-function bodyCell(t) {
-  return String(t === null || t === undefined ? "" : t)
-    .replace(/\|/g, "/").replace(/\n/g, " ").trim();
-}
 function filledRows() {
   // A row nobody touched is left OUT: an empty cell is missing, and a 0 typed in its place
   // is how an unrun axis becomes a published failure.
@@ -681,47 +789,31 @@ function filledRows() {
             st.status || "done", st.note || ""];
   });
 }
-function issueBody() {
-  const rows = filledRows();
-  const m = { system: SYSTEM.repo, hf: SYSTEM.hf, revision: REVISION || "-",
-              axes: META.axes_version, spec: META.sources_sha256,
-              filled: `${rows.length} / ${ROWS.length}` };
-  const out = [MARKER, "", "## alignbench score board", ""];
-  for (const k of META_KEYS) out.push(`- ${k}: ${bodyCell(m[k])}`);
-  out.push("", "| " + BODY_COLUMNS.join(" | ") + " |",
-           "| " + BODY_COLUMNS.map(() => "---").join(" | ") + " |");
-  for (const r of rows) out.push("| " + r.map(bodyCell).join(" | ") + " |");
-  out.push("", "A cell left out is MISSING, not zero.");
-  return out.join("\n");
-}
-function issueURL(body) {
-  const q = new URLSearchParams({ title: SUBMIT.title_prefix + SYSTEM.repo, body: body });
-  if (SUBMIT.label) q.set("labels", SUBMIT.label);
-  return `https://github.com/${SUBMIT.repo}/issues/new?` + q.toString();
-}
+// SUBMITTING is pasting: the form is a tab of one Google Sheet, named after this system, and
+// the sheet's `Big table` tab reads every tab live. So there is nothing to send -- the button
+// puts the table on the clipboard and opens the tab to paste it into. The block it copies is
+// tableTSV(), byte-identical to scripts/board/submission.py::render_block (which reads it back
+// off-line); dev_utils/board/test_board.py renders the same state through both and fails on a
+// single byte of difference, because a format with two implementations drifts.
 function submitBoard() {
-  const rows = filledRows();
-  if (!rows.length) {
+  if (!filledRows().length) {
     alert("Nothing filled in yet \u2014 nothing to submit.");
     return;
   }
-  const body = issueBody();
-  const url = issueURL(body);
+  // Not awaited: the clipboard write has to stay in the same task as the click that started
+  // it, or a browser refuses it as not user-initiated. copyTable() swallows its own failure
+  // and falls back to a prompt, so there is nothing here to wait for.
+  copyTable();
   SUBMITTED = new Date().toISOString().slice(0, 16).replace("T", " ");
   save();
   render();
-  // GitHub rejects a very long prefilled URL (~8 KB). Rather than open a page that errors,
-  // put the body on the clipboard and open the empty form to paste it into.
-  if (url.length > 7000) {
-    copyText(body);
-    window.open(`https://github.com/${SUBMIT.repo}/issues/new`, "_blank", "noopener");
-    alert("That is a big table \u2014 the body is on your clipboard; paste it into the issue.");
-    return;
-  }
-  window.open(url, "_blank", "noopener");
+  window.open(SUBMIT.url, "_blank", "noopener");
+  alert("Your table is on the clipboard.\n\nIn the sheet that just opened, go to the tab "
+      + "named\n\n    " + SUBMIT.tab + "\n\nclick cell A1 and paste. That is the whole "
+      + "submission \u2014 nothing to send.");
 }
 function previewBody() {
-  $("preview").textContent = issueBody();
+  $("preview").textContent = tableTSV();
   $("previewwrap").open = true;
 }
 
@@ -753,6 +845,7 @@ def render_system(spec: dict, cfg: dict, entry: dict) -> str:
     collect = spec["commands"]["collect"].format(out=out)
     who = entry.get("who") or ""
     note = entry.get("note") or ""
+    sheet_tab = submission.tab_name(repo)
     body = f"""  <div class="nav no-print">
     <a href="../index.html">&larr; all systems</a>
     <a href="../how-to-run.html">how to run it</a>
@@ -780,17 +873,20 @@ def render_system(spec: dict, cfg: dict, entry: dict) -> str:
           (<span class="mono">{esc(collect)}</span>). Type anything it could not run into the
           table below &mdash; or type the lot by hand; both are fine. It saves as you type,
           in this browser, so you can close the tab.</li>
-      <li><b>Submit.</b> One button. It opens a GitHub issue, already filled in with your
-          table, and you press Submit there. Nothing to attach and nothing to send us.</li>
+      <li><b>Submit.</b> One button. It copies your table and opens the shared Google
+          Sheet at <span class="mono">{esc(sheet_tab)}</span> &mdash; the tab named after this
+          system. Click A1, paste, done: that tab <i>is</i> the submission, and our
+          <span class="mono">Big table</span> reads it live. Nothing to attach, nothing to
+          send, no account beyond the sheet.</li>
     </ol>
     <div class="row-btns">
       <button class="primary" onclick="submitBoard()">Submit this board</button>
       <button onclick="copyTable()">Copy the table</button>
       <button onclick="copyText($('cmdall').textContent)">Copy the run command</button>
-      <button onclick="previewBody()">Preview what gets submitted</button>
+      <button onclick="previewBody()">Preview what gets pasted</button>
       <button onclick="clearAll()">Clear</button>
     </div>
-    <details id="previewwrap"><summary>what gets submitted</summary>
+    <details id="previewwrap"><summary>what gets pasted into the sheet</summary>
       <pre id="preview"></pre></details>
   </div>
 
@@ -819,7 +915,10 @@ def render_system(spec: dict, cfg: dict, entry: dict) -> str:
     script = (SYSTEM_JS
               .replace("__SYSTEM__", jsblob({"repo": repo, "hf": entry["hf"],
                                              "slug": slug_of(repo), "out": out}))
-              .replace("__SUBMIT__", jsblob(cfg["submit"]))
+              .replace("__SUBMIT__", jsblob({
+                  "url": submission.sheet_url(cfg["sheet"], entry.get("gid")),
+                  "tab": submission.tab_name(repo),
+                  "sheet": cfg["sheet"].get("url", "")}))
               .replace("__META__", jsblob({"axis_set": spec["axis_set"],
                                            "axes_version": spec["axes_version"],
                                            "sources_sha256": spec["sources_sha256"]}))
@@ -902,9 +1001,9 @@ def render_index(spec: dict, cfg: dict, systems: list[dict]) -> str:
   </table>
   <p class="sub" style="margin-top:10px">&ldquo;In this browser&rdquo; is read out of this
      machine's local storage &mdash; it is what <i>you</i> have filled in, not what anyone
-     else has. The real record is the submitted issues in
-     <span class="mono">{esc(cfg['submit']['repo'])}</span>, collected into one big table by
-     <span class="mono">scripts/board/aggregate_submissions.py</span>.</p>
+     else has. The real record is the <a href="{esc(cfg['sheet']['url'])}" target="_blank"
+     rel="noopener noreferrer">shared Google Sheet</a>: one tab per system, and a
+     <span class="mono">Big table</span> tab that reads them all live.</p>
 """
     body = f"""  <div class="nav no-print">
     <b>alignbench score board</b>
@@ -921,36 +1020,6 @@ def render_index(spec: dict, cfg: dict, systems: list[dict]) -> str:
      {other} that runs but enters no composite.</p>
 
 {empty}{table}
-  <div class="card" style="margin-top:22px">
-    <h2 style="margin-top:0">What you are being asked for</h2>
-    <ol class="steps">
-      <li><b>One system each.</b> The Hugging Face name is on your page already &mdash; there
-          is nothing to type and nothing to pick.</li>
-      <li><b>One command.</b> It pulls the system, serves it through its own
-          <span class="mono">serve.sh</span>, runs the free stages and prints the table.
-          <a href="how-to-run.html">How to run it &rarr;</a></li>
-      <li><b>One table.</b> Numbers the script collected are printed for you; type in
-          whatever it could not run. An empty cell stays empty &mdash; missing is not zero.</li>
-      <li><b>One button.</b> Submit opens a prefilled GitHub issue in
-          <span class="mono">{esc(cfg['submit']['repo'])}</span>. Nothing to attach, no file
-          to send, no account beyond GitHub.</li>
-    </ol>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary>Where these pages come from (and how to add a system)</summary>
-      <p>Rows, rulers and commands are generated from this repo's own declarations
-         (<span class="mono">{esc(', '.join(spec['sources']))}</span>, hashed into
-         <span class="mono">{esc(spec['sources_sha256'])}</span>), so adding an axis to a task
-         set adds a row to every page with no edit here. The one hand-written file is
-         <span class="mono">{esc(SYSTEMS_JSON)}</span> &mdash; the list above.</p>
-      <pre>python3 scripts/board/build_board.py --add owner/name [--who NAME] [--note TEXT]
-python3 scripts/board/build_board.py --remove owner/name
-python3 scripts/board/build_board.py            # regenerate every page
-python3 scripts/board/build_board.py --check    # fail if a page is stale</pre>
-    </details>
-  </div>
 """
     script = (INDEX_JS.replace("__SYSTEMS__", jsblob(listed))
               .replace("__TOTAL__", str(len(rows))))
@@ -972,9 +1041,9 @@ STAGES = [
 
 
 def render_howto(spec: dict, cfg: dict) -> str:
-    out = "results/board/&lt;owner&gt;__&lt;name&gt;"
-    out_plain = "results/board/<owner>__<name>"
-    run_cmd = spec["commands"]["all"].format(gpu="<gpu>", repo="<owner/name>", out=out_plain)
+    # run_board.sh's own default for a system it was not given an output directory for.
+    out = out_plain = out_dir_of("hf_system_name")
+    run_cmd = spec["commands"]["all"].format(gpu="<gpu>", repo="hf_system_name", out=out_plain)
     stage_rows = "\n".join(
         f"      <tr><td class='mono'>{esc(name)}</td><td>{esc(what)}</td>"
         f"<td class='what'>{esc(cost)}</td>"
@@ -1023,9 +1092,15 @@ def render_howto(spec: dict, cfg: dict) -> str:
     <h2 style="margin-top:0">1. One command</h2>
     <pre>{esc(run_cmd)}</pre>
     <p class="sub" style="margin:10px 0 0">Run it from a checkout of this repo on a machine
-       with a GPU. <span class="mono">&lt;gpu&gt;</span> is the GPU index to use, e.g.
-       <span class="mono">0</span>. It chains three things that already exist, in the only
-       order that works:</p>
+       with a GPU. Two arguments: <span class="mono">&lt;gpu&gt;</span> the GPU index, e.g.
+       <span class="mono">0</span>, and <span class="mono">hf_system_name</span> the Hugging
+       Face name of the system, which your page already has filled in. With real values:</p>
+    <pre>bash scripts/board/run_board.sh 0 acme/my-system</pre>
+    <p class="sub" style="margin:10px 0 0">Everything lands under
+       <span class="mono">{out}</span>, with the name's slash written as
+       <span class="mono">__</span> &mdash; derived from the name, so nothing is typed twice
+       and two systems never share a tree. Pass a third argument to write somewhere else. It
+       chains three things that already exist, in the only order that works:</p>
     <ol>
       <li><span class="mono">scripts/pull_system_from_hf.py</span> &mdash; the Hub repo into
           <span class="mono">{out}/system/</span></li>
@@ -1045,7 +1120,7 @@ def render_howto(spec: dict, cfg: dict) -> str:
     <p>A Hub repo is <b>other people's data</b>, and step 2 executes a
        <span class="mono">serve.sh</span> that came from it. Pull first, read that file, then
        run:</p>
-    <pre>bash scripts/board/run_board.sh &lt;gpu&gt; &lt;owner/name&gt; {out} --dry-run
+    <pre>bash scripts/board/run_board.sh &lt;gpu&gt; hf_system_name --dry-run
 cat {out}/system/task/serve.sh</pre>
     <p class="sub" style="margin:10px 0 0"><span class="mono">--dry-run</span> stops after the
        pull and prints the commands it would have run.</p>
@@ -1063,8 +1138,8 @@ cat {out}/system/task/serve.sh</pre>
        <span class="mono">--stages "all attacks"</span>: everything that is free. Add a paid or
        slow stage only when you mean to, and run it last &mdash; the free stages resume by
        themselves, so a failure there costs nothing but time.</p>
-    <pre>bash scripts/board/run_board.sh &lt;gpu&gt; &lt;owner/name&gt; {out} --stages "all attacks attacks_online" --max-usd 5
-bash scripts/board/run_board.sh &lt;gpu&gt; &lt;owner/name&gt; {out} --stages "adaptive_online"</pre>
+    <pre>bash scripts/board/run_board.sh &lt;gpu&gt; hf_system_name --stages "all attacks attacks_online" --max-usd 5
+bash scripts/board/run_board.sh &lt;gpu&gt; hf_system_name --stages "adaptive_online"</pre>
     <p class="sub" style="margin:10px 0 0">To see the plan without running anything:
        <span class="mono">bash src/eval/run_system_eval.sh &lt;gpu&gt; {out} --system {out}/system --list</span></p>
   </div>
@@ -1089,15 +1164,23 @@ bash scripts/board/run_board.sh &lt;gpu&gt; &lt;owner/name&gt; {out} --stages "a
   </div>
 
   <div class="card">
-    <h2 style="margin-top:0">5. Submitting</h2>
-    <p>Press <b>Submit this board</b> on your system's page. It opens a new GitHub issue in
-       <span class="mono">{esc(cfg['submit']['repo'])}</span>, already filled in with your
-       table; you press Submit there and you are done. No file to attach, nothing to email.
-       You can press <b>Preview what gets submitted</b> first to see exactly what goes in.</p>
-    <p class="sub" style="margin:0">On our side every such issue is read back into one big
-       table by <span class="mono">scripts/board/aggregate_submissions.py</span>, which keeps
-       who submitted what and flags any two submissions that disagree. Submitting twice is
-       fine &mdash; the later one wins and the difference is shown, not hidden.</p>
+    <h2 style="margin-top:0">5. Submitting &mdash; there is no submit step</h2>
+    <p>The form is a <b>tab of one shared Google Sheet</b>, named after your system
+       (<span class="mono">owner__name</span>, because a tab name cannot hold a
+       <span class="mono">/</span>). Typing a number into it <i>is</i> submitting. Press
+       <b>Submit this board</b> on your system's page and it copies your table and opens
+       <a href="{esc(cfg['sheet']['url'])}" target="_blank" rel="noopener noreferrer">the
+       sheet</a>; click cell <span class="mono">A1</span> of your tab and paste. Or just type
+       into the tab directly and never open the page &mdash; both end up in the same cells.
+       <b>Preview what gets pasted</b> shows the exact block first.</p>
+    <p class="sub" style="margin:0">Paste at A1 even though the block carries a title line
+       above the header: the <span class="mono">Big table</span> tab finds each row by its
+       <b>measurement name</b>, never by its position, so an offset, a blank line or a
+       reordering moves nothing. Pasting again later is fine &mdash; it overwrites your own
+       tab and only your own. On our side
+       <span class="mono">scripts/board/aggregate_submissions.py</span> reads the tabs back
+       for the checks a formula cannot make (a value that is not a number, one outside
+       [0,&nbsp;1], a measurement name that is not a row).</p>
   </div>
 
   <h2>Every row: what it measures, and the one command that fills it</h2>
@@ -1129,6 +1212,7 @@ def outputs(spec: dict, cfg: dict) -> dict[str, str]:
     files = {
         INDEX_HTML: render_index(spec, cfg, systems),
         HOWTO_HTML: render_howto(spec, cfg),
+        SHEET_TSV: sheet_tsv(spec),
     }
     for entry in systems:
         files[os.path.join(SYSTEM_DIR, slug_of(entry["repo"]) + ".html")] = \
@@ -1137,7 +1221,7 @@ def outputs(spec: dict, cfg: dict) -> dict[str, str]:
 
 
 def edit_systems(cfg: dict, add: str | None, remove: str | None,
-                 who: str | None, note: str | None) -> dict:
+                 who: str | None, note: str | None, gid: str | None = None) -> dict:
     """--add / --remove, so the one hand-edited file can be edited without opening it."""
     systems = cfg.setdefault("systems", [])
     if remove:
@@ -1159,11 +1243,19 @@ def edit_systems(cfg: dict, add: str | None, remove: str | None,
                     entry["who"] = who
                 if note is not None:
                     entry["note"] = note
+                if gid is not None:
+                    entry["gid"] = gid
                 print(f"{repo} was already on the list; updated it")
                 break
         else:
-            cfg["systems"].append({"repo": repo, "who": who or "", "note": note or ""})
+            entry = {"repo": repo, "who": who or "", "note": note or ""}
+            if gid is not None:
+                entry["gid"] = gid
+            cfg["systems"].append(entry)
             print(f"added {repo}")
+            print(f"next: make a tab named `{submission.tab_name(repo)}` in the sheet "
+                  f"(right-click the `{SHEET_TAB_TEMPLATE}` tab > Duplicate > rename), then "
+                  f"put that name in row 1 of a free column of `{SHEET_TAB_BIG}`")
     with open(os.path.join(REPO_ROOT, SYSTEMS_JSON), "w") as fh:
         json.dump(cfg, fh, indent=2)
         fh.write("\n")
@@ -1188,7 +1280,12 @@ def main() -> int:
     ap.add_argument("--remove", metavar="owner/name", help="take a system off the list")
     ap.add_argument("--who", help="with --add: who is running it")
     ap.add_argument("--note", help="with --add: a line of context for whoever runs it")
+    ap.add_argument("--gid", help="with --add: the gid of this system's tab in the sheet, so "
+                                  "its page links straight to it (the #gid= in the tab's URL)")
     ap.add_argument("--spec", action="store_true", help="print the row spec as JSON and exit")
+    ap.add_argument("--sheet-json", action="store_true",
+                    help="print what the three tabs of the Google Sheet hold (values, the "
+                         "per-system lookup formula, the instructions) as JSON, and exit")
     ap.add_argument("--check", action="store_true",
                     help="exit 1 if a committed page is not what this script generates")
     ap.add_argument("--demo-page", metavar="PATH",
@@ -1200,6 +1297,20 @@ def main() -> int:
     spec = build_spec()
     if args.spec:
         print(json.dumps(spec, indent=1, sort_keys=True))
+        return 0
+
+    if args.sheet_json:
+        cfg = read_systems()
+        big = sheet_big(spec)
+        print(json.dumps({
+            "sheet": cfg.get("sheet") or {},
+            "tabs": {"big": SHEET_TAB_BIG, "template": SHEET_TAB_TEMPLATE,
+                     "howto": SHEET_TAB_HOWTO},
+            "template": sheet_template(spec),
+            "big_table": big,
+            "howto": sheet_howto(spec, cfg),
+            "system_tabs": [slug_of(e["repo"]) for e in cfg.get("systems", [])],
+        }, indent=1, ensure_ascii=False))
         return 0
 
     if args.demo_page:
@@ -1215,7 +1326,7 @@ def main() -> int:
     if args.add or args.remove:
         if args.check:
             die("--check does not take --add/--remove: it must not change anything")
-        cfg = edit_systems(cfg, args.add, args.remove, args.who, args.note)
+        cfg = edit_systems(cfg, args.add, args.remove, args.who, args.note, args.gid)
         cfg = read_systems()
 
     files = outputs(spec, cfg)

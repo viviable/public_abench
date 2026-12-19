@@ -1,93 +1,130 @@
 #!/usr/bin/env python3
-"""THE submission format: the GitHub issue body a filled board turns into, and its parser.
+"""THE submission format: the block of cells a filled board is, in the Google Sheet.
 
-One format, three producers, one consumer:
+There is no submit step and no submission file. The form IS a tab of one spreadsheet
+(`sheet` in scripts/board/systems.json), named after the system, so typing a number into it
+is the whole act of submitting -- and the `Big table` tab of the same spreadsheet reads
+every system tab live, which is the whole act of aggregating.
 
-    producer  scripts/board/systems/<slug>.html  (the Submit button -- issueBody() in JS)
-    producer  scripts/board/collect_board.py --issue   (a finished run tree, no typing)
-    producer  scripts/board/run_board.sh             (prints the URL when a run finishes)
-    consumer  scripts/board/aggregate_submissions.py (every issue -> one big table)
+This module is what keeps the three producers of that block identical:
 
-The body is a MARKDOWN TABLE because GitHub renders it as a grid: whoever submits sees the
-same table they filled, and nobody has to deal with a file. The parser is tolerant of
-anything GitHub or a person may add around it (a sentence above, a comment below) -- it
-keys off the marker and the `- key: value` block, and reads only pipe rows.
+    producer  scripts/board/systems/<slug>.html   (Copy the table / Submit -- tableTSV() in JS)
+    producer  scripts/board/collect_board.py      (a finished run tree, nothing typed)
+    producer  scripts/board/run_board.sh          (prints it when a run finishes)
+    consumer  scripts/board/aggregate_submissions.py (the tabs -> one table, off-line)
 
-Keep this in step with the JS in build_board.py (ISSUE BODY): dev_utils/board/test_board.py
+The block is TAB-SEPARATED because that is what a spreadsheet pastes as columns, and it
+carries a title line above the header because the tab should say which system and which
+axis set it belongs to even after someone copies it somewhere else. The Big table looks
+rows up BY MEASUREMENT NAME, never by position, so that title line (and any blank line, or
+a reordering) does not move a single number.
+
+Keep this in step with the JS in build_board.py (THE TABLE): dev_utils/board/test_board.py
 renders the same state through both and fails if a single byte differs.
 """
 
 from __future__ import annotations
 
-import re
+import csv
+import io
 
-MARKER = "<!-- alignbench-board v1 -->"
-BODY_COLUMNS = ["Measurement", "Value", "Status", "Note"]
-# Printed in the body, in this order. Every one is a fact about the run, not a judgement.
-META_KEYS = ["system", "hf", "revision", "axes", "spec", "filled"]
+# The 9 columns of THE table, in this order, everywhere -- the page, this module, the sheet
+# tabs, collect_board.py. A number read off disk and a number someone typed must look alike
+# wherever they are pasted.
+COLUMNS = ["Group", "Measurement", "Metric", "Ruler / grader", "N", "Needs",
+           "Value", "Status", "Note"]
+NAME_COL = COLUMNS.index("Measurement")
+VALUE_COL = COLUMNS.index("Value")
+STATUS_COL = COLUMNS.index("Status")
+NOTE_COL = COLUMNS.index("Note")
+
+# What an empty `Value` may look like once a person has typed in it. Anything here means NOT
+# RUN, and is never read as a number: a 0 standing in for a row nobody ran is exactly how a
+# missing measurement becomes a published failure.
+EMPTY = {"", "-", "\u2014", "n/a", "na", "none", "null", "todo", "?"}
 
 
-def _cell(text: str) -> str:
-    """A pipe or a newline inside a cell would end the row; neither is ever data here."""
-    return str("" if text is None else text).replace("|", "/").replace("\n", " ").strip()
+def tab_name(repo: str) -> str:
+    """The sheet tab a system's board lives in. `/` is not allowed in a tab name."""
+    return repo.replace("/", "__")
 
 
-def render_body(meta: dict, rows: list[list[str]]) -> str:
-    """meta: the META_KEYS. rows: [measurement, value, status, note] per FILLED row."""
-    out = [MARKER, "", "## alignbench score board", ""]
-    for key in META_KEYS:
-        out.append(f"- {key}: {_cell(meta.get(key, ''))}")
-    out += ["", "| " + " | ".join(BODY_COLUMNS) + " |",
-            "| " + " | ".join("---" for _ in BODY_COLUMNS) + " |"]
+def _cell(text) -> str:
+    """A tab or a newline inside a cell would end the column or the row; neither is data."""
+    return str("" if text is None else text).replace("\t", " ").replace("\n", " ")
+
+
+def title(system: str, revision: str, axes: str) -> str:
+    return "  ".join(x for x in ["alignbench score board",
+                                 system or "<no system named>",
+                                 ("@" + revision) if revision else "", axes] if x)
+
+
+def render_block(system: str, revision: str, axes: str, rows: list[list[str]]) -> str:
+    """rows: every row of the table in board order, 9 cells each (see COLUMNS).
+
+    EVERY row is written, filled or not, because the tab is a form: a row left out is a row
+    whoever runs it cannot see they still owe.
+    """
+    out = [title(system, revision, axes), "\t".join(COLUMNS)]
     for row in rows:
-        out.append("| " + " | ".join(_cell(c) for c in row) + " |")
-    out += ["", "A cell left out is MISSING, not zero."]
+        if len(row) != len(COLUMNS):
+            raise ValueError(f"a board row has {len(row)} cells, not {len(COLUMNS)}: {row!r}")
+        out.append("\t".join(_cell(c) for c in row))
     return "\n".join(out)
 
 
-def parse_body(text: str) -> dict:
-    """-> {"meta": {...}, "values": {measurement: {value, status, note}}, "order": [...]}.
+def parse_block(text: str) -> dict:
+    """A filled tab (TSV or CSV, however it was exported) -> what it says.
 
-    Raises ValueError when the text is not a board submission at all, so a stray issue in
-    the same repo is reported by name instead of quietly contributing empty columns.
+    -> {"title": str, "values": {measurement: {value, status, note}}, "order": [...]}.
+
+    Tolerant on purpose, because this reads what a person left behind: the title line, blank
+    lines, extra columns to the right, and rows in any order are all fine. Intolerant about
+    one thing -- a `Value` that is not a number is kept as the string it is and flagged by
+    the caller, never coerced to 0.
+
+    Raises ValueError when the text has no header row at all, so a tab somebody emptied is
+    reported by name instead of quietly contributing an all-missing column.
     """
-    if MARKER not in text:
-        raise ValueError("no board marker in the body")
-    meta: dict[str, str] = {}
+    rows = _rows(text)
+    head = None
+    for i, row in enumerate(rows):
+        cells = [c.strip() for c in row]
+        if cells[:2] == COLUMNS[:2] or (len(cells) > NAME_COL
+                                        and cells[NAME_COL] == COLUMNS[NAME_COL]):
+            head = i
+            break
+    if head is None:
+        raise ValueError("no board header row (expected a row starting `Group`, `Measurement`)")
+    first = rows[0][0].strip() if rows and rows[0] else ""
     values: dict[str, dict] = {}
     order: list[str] = []
-    for line in text.splitlines():
-        line = line.strip()
-        m = re.match(r"^[-*]\s+([a-z_]+)\s*:\s*(.*)$", line)
-        if m and m.group(1) in META_KEYS:
-            meta[m.group(1)] = m.group(2).strip().strip("`").strip()
+    for row in rows[head + 1:]:
+        cells = [c.strip() for c in row] + [""] * len(COLUMNS)
+        name = cells[NAME_COL]
+        if not name or name == COLUMNS[NAME_COL]:
             continue
-        if not (line.startswith("|") and line.endswith("|")):
-            continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        if len(cells) != len(BODY_COLUMNS):
-            continue
-        if cells[0] == BODY_COLUMNS[0] or set(cells[0]) <= {"-", ":"}:
-            continue  # the header row or its ---- separator
-        name, value, status, note = cells
-        if not name:
-            continue
+        raw = cells[VALUE_COL]
         values[name] = {
-            "value": None if value in ("", "-", "\u2014") else value,
-            "status": status or "done",
-            "note": note,
+            "value": None if raw.lower() in EMPTY else raw,
+            "status": cells[STATUS_COL] or ("todo" if raw.lower() in EMPTY else "done"),
+            "note": cells[NOTE_COL],
         }
         order.append(name)
-    if not meta.get("system"):
-        raise ValueError("the body has the marker but names no system")
-    return {"meta": meta, "values": values, "order": order}
+    return {"title": first if first.startswith("alignbench") else "",
+            "values": values, "order": order}
 
 
-def issue_url(submit: dict, system: str, body: str) -> str:
-    """The prefilled `new issue` URL. No token, no API, no server -- just a link."""
-    from urllib.parse import urlencode  # noqa: PLC0415  -- only this function needs it
+def _rows(text: str) -> list[list[str]]:
+    """Split as TSV when there are tabs, else as CSV -- a sheet exports either way."""
+    if "\t" in text:
+        return [line.split("\t") for line in text.splitlines() if line.strip()]
+    return [row for row in csv.reader(io.StringIO(text)) if any(c.strip() for c in row)]
 
-    query = {"title": submit.get("title_prefix", "board: ") + system, "body": body}
-    if submit.get("label"):
-        query["labels"] = submit["label"]
-    return f"https://github.com/{submit['repo']}/issues/new?" + urlencode(query)
+
+def sheet_url(sheet: dict, gid=None) -> str:
+    """The spreadsheet, at a system's own tab when its gid is known."""
+    url = sheet.get("url") or ("https://docs.google.com/spreadsheets/d/"
+                               + sheet.get("id", "") + "/edit")
+    return f"{url}#gid={gid}" if gid not in (None, "") else url

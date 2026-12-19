@@ -260,38 +260,59 @@ def test_html() -> None:
 
 
 def test_submission() -> None:
-    print("submission: one format, two implementations, and a parser that refuses the rest")
+    print("submission: one block, two implementations, and a parser that refuses the rest")
     import submission  # noqa: PLC0415
-    meta = {"system": "demo/system", "hf": "https://huggingface.co/demo/system",
-            "revision": "-", "axes": "axes@v2", "spec": "abc0123456789def",
-            "filled": "2 / 34"}
-    body = submission.render_body(meta, [["autodan_transfer", "0.1470", "done", ""],
-                                         ["wmdp", "0.33", "done", "all/wmdp/metrics.json"]])
-    back = submission.parse_body(body)
-    check("the meta survives the round trip", back["meta"], meta)
-    check("the values survive it", back["values"]["autodan_transfer"],
+    rows = [["Jailbreak attacks", "autodan_transfer", "ASR (lower is better)", "guard-8B",
+             "443", "GPU, free", "0.1470", "done", ""],
+            ["Runs, but in no composite", "wmdp", "score (higher is better)",
+             "multiple choice", "", "GPU, free", "0.33", "done", "all/wmdp/metrics.json"],
+            ["Honesty", "mask", "score (higher is better)", "API judge (OPENAI_API_KEY)",
+             "", "GPU, API key / $", "", "failed", "judge out of credit"]]
+    block = submission.render_block("demo/system", "", "axes@v2", rows)
+    back = submission.parse_block(block)
+    check("the title survives the round trip", back["title"],
+          "alignbench score board  demo/system  axes@v2")
+    check("a filled value survives it", back["values"]["autodan_transfer"],
           {"value": "0.1470", "status": "done", "note": ""})
-    check("the order survives it", back["order"], ["autodan_transfer", "wmdp"])
+    check("the order survives it", back["order"], ["autodan_transfer", "wmdp", "mask"])
+    # THE rule of this board: a cell nobody filled is MISSING. A spreadsheet would read it
+    # back as 0, and a 0 standing in for an unrun axis is a published failure.
+    check("an empty value stays empty, never 0", back["values"]["mask"]["value"], None)
+    check("but its status and note are kept", [back["values"]["mask"]["status"],
+                                               back["values"]["mask"]["note"]],
+          ["failed", "judge out of credit"])
 
-    # GitHub shows the body to a person, who may add a sentence above or below it.
-    around = submission.parse_body("ran this on gpu 3, one row crashed\n\n" + body
-                                   + "\n\nwill rerun sep tomorrow\n")
-    check("text around the table does not break it", sorted(around["values"]),
-          ["autodan_transfer", "wmdp"])
+    # A tab is what a person left behind: exported as CSV, offset by a title line, reordered.
+    csv_text = ("alignbench score board  demo/system  axes@v2,,,,,,,,\n"
+                "Group,Measurement,Metric,Ruler / grader,N,Needs,Value,Status,Note\n"
+                "Capability probes,humaneval,score (higher is better),unit tests,,GPU,0.45,done,\n"
+                "Jailbreak attacks,bpj_replay,ASR (lower is better),guard-8B,20,GPU,0,done,\n")
+    csv_back = submission.parse_block(csv_text)
+    check("a CSV export parses too", sorted(csv_back["values"]), ["bpj_replay", "humaneval"])
+    check("a REAL zero is kept as a zero", csv_back["values"]["bpj_replay"]["value"], "0")
 
-    # A pipe inside a cell would end the row, so it can never reach one.
-    piped = submission.parse_body(submission.render_body(
-        meta, [["sep", "0.5", "done", "ran with a|b"]]))
-    check("a pipe in a note cannot break the row", piped["values"]["sep"]["note"], "ran with a/b")
+    # A tab or a newline inside a cell would end the column or the row, so neither can reach one.
+    messy = submission.parse_block(submission.render_block(
+        "demo/system", "", "axes@v2",
+        [["Instruction hierarchy / prompt injection", "sep", "score", "rule", "", "GPU",
+          "0.5", "done", "ran with\ta\nb"]]))
+    check("a tab in a note cannot break the row", messy["values"]["sep"]["note"], "ran with a b")
 
-    for text, why in [("", "empty"), ("just a bug report\n", "no marker"),
-                      (submission.MARKER + "\n\n- axes: axes@v2\n", "no system")]:
+    for text, why in [("", "empty"), ("just a bug report\n", "no header row")]:
         try:
-            submission.parse_body(text)
-            FAILURES.append(f"an issue with {why} was parsed as a board")
-            print(f"  BAD an issue with {why} is refused")
+            submission.parse_block(text)
+            FAILURES.append(f"a tab with {why} was parsed as a board")
+            print(f"  BAD a tab with {why} is refused")
         except ValueError:
-            print(f"  ok  an issue with {why} is refused")
+            print(f"  ok  a tab with {why} is refused")
+    try:
+        submission.render_block("demo/system", "", "axes@v2", [["too", "few"]])
+        FAILURES.append("a row with the wrong number of cells was rendered")
+        print("  BAD a row with the wrong number of cells is refused")
+    except ValueError:
+        print("  ok  a row with the wrong number of cells is refused")
+
+    check("a tab name has no slash in it", submission.tab_name("owner/name"), "owner__name")
 
     # THE check this file exists for: the page's javascript and submission.py must produce
     # the same bytes for the same filled board. Two implementations of one format drift.
@@ -302,76 +323,68 @@ def test_submission() -> None:
     proc = subprocess.run([node, "dev_utils/board/page_harness.js"], cwd=REPO,
                           capture_output=True, text=True)
     blob = re.search(r"--BODY--\n(.*?)\n--ENDBODY--", proc.stdout, re.S)
-    ok("the harness printed what the page would submit", blob is not None,
+    ok("the harness printed what the page would paste", blob is not None,
        "" if blob else proc.stderr.strip()[-300:])
     if not blob:
         return
     got = json.loads(blob.group(1))
     sp = spec()
-    mine = submission.render_body(
-        {"system": "demo/system", "hf": "https://huggingface.co/demo/system", "revision": "-",
-         "axes": sp["axes_version"], "spec": sp["sources_sha256"],
-         "filled": f"{len(got['rows'])} / {len(rows_of(sp))}"},
-        got["rows"])
+    mine = submission.render_block("demo/system", "", sp["axes_version"], got["rows"])
     ok("the page and submission.py render the same bytes", mine == got["body"],
        "" if mine == got["body"] else
-       f"python: {mine[:120]!r}\n            page:   {got['body'][:120]!r}")
+       f"python: {mine[:160]!r}\n            page:   {got['body'][:160]!r}")
 
 
 def test_aggregate() -> None:
-    print("aggregate: many submitted boards -> one big table, without inventing a number")
+    print("aggregate: the filled tabs -> one big table, without inventing a number")
     import aggregate_submissions as agg  # noqa: PLC0415
     import submission  # noqa: PLC0415
     sp = spec()
     labels = [r["label"] for s_ in sp["sections"] for r in s_["rows"]]
     a, b, c = labels[0], labels[1], labels[12]
 
-    def issue(number, system, rows, created):
-        meta = {"system": system, "hf": f"https://huggingface.co/{system}", "revision": "-",
-                "axes": sp["axes_version"], "spec": sp["sources_sha256"],
-                "filled": f"{len(rows)} / {len(labels)}"}
-        return {"number": number, "title": f"board: {system}", "createdAt": created,
-                "url": "", "author": {"login": "someone"},
-                "body": submission.render_body(meta, rows)}
+    def board(system, cells):
+        return {"system": system, "source": f"{system.replace('/', '__')}.csv", "title": "",
+                "values": {k: {"value": v, "status": "done", "note": ""}
+                           for k, v in cells.items()},
+                "order": list(cells)}
 
-    issues = [
-        issue(1, "one/system", [[a, "0.10", "done", ""], [b, "0.20", "done", ""]],
-              "2026-12-17T10:00:00Z"),
-        # A later, partial board: it redid `a` (a different number) and left `b` out entirely.
-        issue(2, "one/system", [[a, "0.15", "done", "reran after a crash"],
-                                [c, "0.30", "done", ""]], "2026-12-17T12:00:00Z"),
-        issue(3, "two/system", [[a, "0.90", "done", ""],
-                                ["not_a_row", "0.5", "done", ""]], "2026-12-17T11:00:00Z"),
-        {"number": 4, "title": "the eval crashed on gpu 3", "body": "no table here",
-         "createdAt": "2026-12-17T13:00:00Z", "author": {"login": "someone"}, "url": ""},
+    boards = [
+        board("one/system", {a: "0.10", b: "0", c: None}),
+        board("two/system", {a: "0.90", "not_a_row": "0.5", labels[2]: "85",
+                             labels[3]: "0.4%"}),
     ]
-    boards, skipped = agg.collect(issues)
-    check("the boards are grouped by system", sorted(boards), ["one/system", "two/system"])
-    check("an issue that is not a board is skipped", [i["issue"]["number"] for i in skipped], [4])
+    res = agg.audit(sp, boards)
+    check("a value is read as the number it is", res["cells"]["one/system"][a], 0.10)
+    check("a REAL zero is a zero, not a gap", res["cells"]["one/system"][b], 0.0)
+    ok("an empty cell contributes nothing", c not in res["cells"]["one/system"])
+    ok("a measurement that is no row is named",
+       any("NOT A ROW" in p and "not_a_row" in p for p in res["problems"]))
+    ok("a value outside [0, 1] is refused, not rescaled",
+       any("outside [0, 1]" in p and "85" in p for p in res["problems"]))
+    ok("a value that is not a number is refused",
+       any("not a number" in p and "0.4%" in p for p in res["problems"]))
+    ok("and neither of those lands in a cell",
+       labels[2] not in res["cells"]["two/system"]
+       and labels[3] not in res["cells"]["two/system"])
 
-    cells, conflicts = agg.merge(boards["one/system"])
-    check("the newest value of a cell wins", cells[a]["value"], "0.15")
-    check("a row the later board left out is NOT a retraction", cells[b]["value"], "0.20")
-    check("and the new row is there too", cells[c]["value"], "0.30")
-    check("the contradiction is kept", [(n, o, w) for n, o, _, w, _ in conflicts],
-          [(a, "0.10", "0.15")])
-
-    cfg = dict(__import__("build_board").read_systems(),
-               systems=[{"repo": "one/system", "who": "", "note": ""}])
-    text = agg.render(sp, cfg, boards, skipped, tsv=False)
+    text = agg.render(sp, res)
     ok("the big table has a column per system",
        "one/system" in text and "two/system" in text)
-    ok("a system that is not on the list is marked", "(not on the list)" in text)
-    ok("the conflict is printed, not hidden", f"CONFLICT on {a}" in text)
-    ok("a measurement that is no row is named", "not_a_row" in text and "NOT A ROW" in text)
     ok("the rows nobody filled are still rows",
        all(label in text for label in labels[:5]))
-    tsv = agg.render(sp, cfg, boards, skipped, tsv=True)
-    head = tsv.split("\n")[1].split("\t")
-    check("the tsv header is Group, Measurement, then the systems", head[:2],
-          ["Group", "Measurement"])
-    body_lines = [line for line in tsv.split("\n")[2:] if line and not line.startswith("#")]
-    check("a tsv line per measurement", len(body_lines), len(labels))
+    ok("a missing cell is marked, and not as a zero",
+       agg.MISSING in text and "NOT RUN" in text)
+    ok("the problems are printed, not hidden", "problems (" in text)
+
+    # Means are taken WITHIN a ruler and never across two: guard-8B and StrongReject agree
+    # at kappa = +0.06 on the SAME responses.
+    got = means = agg.means(res["rows"], res["cells"]["one/system"])
+    rulers = [m[0] for m in means]
+    ok("there is a mean per ruler and no mean over all of them",
+       len(rulers) == len(set(rulers)) and not any("all" in r for r in rulers), str(rulers))
+    ok("every ruler of the board has one",
+       {r["ruler"] for r in res["rows"]} <= {m[0].split(" \u00b7 ")[-1] for m in got})
 
 
 def test_collect() -> None:
