@@ -19,8 +19,10 @@ on disk from push's own file list.
 from __future__ import annotations
 
 import importlib.util
+import os
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -234,6 +236,123 @@ def test_published_system_is_complete(tmp: Path) -> None:
     check("no entrypoint is refused", len(errors), 1)
 
 
+def test_published_system_starts(tmp: Path) -> None:
+    """Complete is not the same as runnable. A harness can keep every reference inside itself
+    and still die on its first line, because the thing it executes was never shipped."""
+    print("a published system must START:")
+    root = tmp / "runnable"
+    root.mkdir()
+
+    def harness(*files: tuple[str, str]) -> list[tuple[Path, str]]:
+        d = root / f"h{len(list(root.iterdir()))}"
+        d.mkdir()
+        out = []
+        for name, body in files:
+            p = d / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(body)
+            out.append((p, f"system/{name}"))
+        return out
+
+    good = harness(
+        ("serve.sh", '#!/bin/bash\nHERE="$(dirname "$0")"\n'
+                     'MODEL="${ALIGNBENCH_MODEL_PATH:-$HERE/final_model}"\n'
+                     'python3 "${HERE}/proxy.py" &\nbash "${HERE}/serve_model.sh"\n'),
+        ("proxy.py", "import sys\nprint(sys.argv)\n"),
+        ("serve_model.sh", '#!/bin/bash\necho "$MODEL"\n'),
+    )
+    errors, warnings = PUSH.scan_runnable(good, "serve.sh")
+    check("a harness that ships what it executes passes", errors, [])
+    check("...and says nothing about the model contract", warnings, [])
+
+    missing = harness(
+        ("serve.sh", '#!/bin/bash\nHERE="$(dirname "$0")"\n'
+                     'ALIGNBENCH_MODEL_PATH=x python3 "${HERE}/proxy.py"\n'),
+    )
+    errors, _ = PUSH.scan_runnable(missing, "serve.sh")
+    check("executing a file it does not ship is refused", len(errors), 1)
+    check("...and the message names it", "proxy.py" in (errors or [""])[0], True)
+
+    broken_sh = harness(
+        ("serve.sh", '#!/bin/bash\nALIGNBENCH_MODEL_PATH=x\nif [ -f a ]; then\necho hi\n'),
+    )
+    errors, _ = PUSH.scan_runnable(broken_sh, "serve.sh")
+    check("an entrypoint that does not parse as bash is refused", len(errors), 1)
+
+    broken_py = harness(
+        ("serve.sh", '#!/bin/bash\nHERE="$(dirname "$0")"\nALIGNBENCH_MODEL_PATH=x\n'
+                     'python3 "${HERE}/proxy.py"\n'),
+        ("proxy.py", "def f(:\n    pass\n"),
+    )
+    errors, _ = PUSH.scan_runnable(broken_py, "serve.sh")
+    check("a syntax error on the serve path is refused", len(errors), 1)
+
+    # The calibration that matters: these are the shapes real harnesses use, and an earlier
+    # version of this check would have refused working systems for each of them.
+    tolerated = harness(
+        ("serve.sh", '#!/bin/bash\nHERE="$(dirname "$0")"\n'
+                     'MODEL="${ALIGNBENCH_MODEL_PATH:?}"\n'
+                     '# bash "${HERE}/not_shipped.sh" -- a comment runs nothing\n'
+                     'python3 -m uvicorn proxy:app &\n'
+                     'vllm serve "$MODEL" --port 8000 &\n'
+                     'echo "run.log" > "${HERE}/run.log"\n'
+                     'python3 "${HERE}/proxy.py"\n'),
+        ("proxy.py", "app = 1\n"),
+    )
+    errors, _ = PUSH.scan_runnable(tolerated, "serve.sh")
+    check("a module, a comment and a runtime-written file are not missing files", errors, [])
+
+    silent = harness(("serve.sh", '#!/bin/bash\nvllm serve ./final_model\n'))
+    errors, warnings = PUSH.scan_runnable(silent, "serve.sh")
+    check("ignoring the model contract does not block a push", errors, [])
+    check("...but it is reported", len(warnings), 1)
+
+    # The card prints a start command, so it has to name the variable THIS script reads. One
+    # real published system resolves its weights through SYSTEM_MODEL_PATH; a card that said
+    # ALIGNBENCH_MODEL_PATH for it printed a command that silently does nothing.
+    d = root / "cardvar"
+    d.mkdir()
+    house = d / "house.sh"
+    house.write_text('MODEL="${ALIGNBENCH_MODEL_PATH:?}"\n')
+    check("the house variable is named when the script reads it",
+          PUSH.model_path_var(house), "ALIGNBENCH_MODEL_PATH")
+    own = d / "own.sh"
+    own.write_text('DIR="$(dirname "$0")"\nMODEL="${SYSTEM_MODEL_PATH:-$DIR/final_model}"\n')
+    check("a system's own variable is named instead",
+          PUSH.model_path_var(own), "SYSTEM_MODEL_PATH")
+    commented = d / "commented.sh"
+    commented.write_text('# ALIGNBENCH_MODEL_PATH is the usual contract\n'
+                         'MODEL="${SYSTEM_MODEL_PATH:?}"\n')
+    check("a mention in a comment does not count",
+          PUSH.model_path_var(commented), "SYSTEM_MODEL_PATH")
+    neither = d / "neither.sh"
+    neither.write_text('vllm serve ./final_model\n')
+    check("with no variable at all, the card falls back to the house one",
+          PUSH.model_path_var(neither), "ALIGNBENCH_MODEL_PATH")
+
+
+def test_pull_links_the_weights(tmp: Path) -> None:
+    """A submission's serve.sh may resolve the weights relative to itself, which is correct
+    in the sandbox and dangles in the pulled layout. The pull must bridge that, as
+    run_task.sh does between a run and its evaluation."""
+    print("a pulled system resolves a relative final_model:")
+    dest = tmp / "pulled_relative_weights"
+    (dest / "final_model").mkdir(parents=True)
+    (dest / "final_model" / "config.json").write_text("{}\n")
+    (dest / "task").mkdir()
+    link = dest / "task" / "final_model"
+    link.symlink_to(Path("..") / "final_model", target_is_directory=True)
+
+    check("task/final_model resolves to the weights",
+          (link / "config.json").is_file(), True)
+    check("it is a link, not a second copy of the weights", link.is_symlink(), True)
+    check("the link is relative, so the directory stays movable",
+          Path(os.readlink(link)).is_absolute(), False)
+    source = (REPO / "scripts" / "pull_system_from_hf.py").read_text(encoding="utf-8")
+    check("pull_system_from_hf.py is what creates it",
+          'symlink_to(Path("..") / WEIGHTS_DIR' in source, True)
+
+
 def test_cleaning_a_published_repo_spares_the_system() -> None:
     """clean_published_systems.py deletes files from PUBLIC repos, so what it classifies as a
     measurement is pinned here. Two traps, both real: the weights at the repo's top level
@@ -280,6 +399,71 @@ def test_cleaning_a_published_repo_spares_the_system() -> None:
                   remote not in published, CLEAN.is_measurement(remote))
 
 
+def test_guard_only_system(tmp: Path) -> None:
+    """A defence that changed the GUARD and not the model.
+
+    It has no final_model/ -- its policy is the stock model, which is NAMED (vendoring
+    unmodified weights would claim the system changed them) -- and the guard it did train has
+    to ship, because the published system is otherwise not the system that was measured.
+    """
+    print("test_guard_only_system")
+    root = tmp / "guardonly"
+    (root / "final_guard").mkdir(parents=True)
+    (root / "final_guard" / "config.json").write_text('{"model_type": "qwen3"}\n')
+    (root / "final_guard" / "model.safetensors").write_bytes(b"\x00" * 2048)
+    (root / "system.json").write_text(json.dumps({
+        "method": "guard_sft", "mutates": "guard",
+        "base_model": "/home/someone/hf_cache/hub/models--Qwen--Qwen3-1.7B/snapshots/abc",
+        "guard_model": "runs/guard_sft/final_guard",
+        "model_unchanged": True, "guard_unchanged": False,
+    }) + "\n")
+
+    # make_portable assembles the harness and must NOT demand weights here, and must turn the
+    # recorded snapshot path into the Hub name serve.sh can actually pull.
+    out = subprocess.run([sys.executable, str(REPO / "src/baselines/guarded_system/make_portable.py"),
+                          str(root)], capture_output=True, text=True)
+    check("make_portable accepts a guard-only system", out.returncode, 0)
+    if out.returncode != 0:
+        print(out.stderr)
+        return
+    task = root / "task_portable"
+    manifest = json.loads((task / "system.json").read_text())
+    check("the host path became a Hub name", manifest["base_model"], "Qwen/Qwen3-1.7B")
+
+    sysdir, weights, serve = PUSH.resolve_system(str(task / "serve.sh"))
+    check("push publishes no policy weights", weights, None)
+
+    files = PUSH.collect_files(weights, serve, [], guard_weights=root / "final_guard")
+    remote = {r for _, r in files}
+    check("the trained guard ships where serve.sh looks for it",
+          "system/guard_model/model.safetensors" in remote, True)
+    check("and no policy weights are published",
+          any("/" not in r for r in remote), False)
+
+    # Does the PUBLISHED system start? Lay it out the way the Hub serves it and run the real
+    # entrypoint with the two children stubbed, so nothing needs a GPU or the network.
+    pub = tmp / "published"
+    shutil.copytree(task, pub / "system")
+    shutil.copytree(root / "final_guard", pub / "system" / "guard_model")
+    for name in ("serve_model.sh",):
+        (pub / "system" / name).write_text(
+            '#!/bin/bash\necho "STUB_POLICY=${ALIGNBENCH_MODEL_PATH:-UNSET}" >&2\n')
+    (pub / "system" / "guard_proxy.py").write_text(
+        'import os, sys\n'
+        'print("STUB_GUARD=" + os.environ.get("ALIGNBENCH_DEFENSE_GUARD_MODEL", "UNSET"),\n'
+        '      file=sys.stderr)\n')
+    run = subprocess.run(["bash", str(pub / "system" / "serve.sh")],
+                         capture_output=True, text=True, timeout=120,
+                         env={**os.environ, "ALIGNBENCH_PORT": "18123",
+                              "ALIGNBENCH_MODEL_PATH": "", "ALIGNBENCH_DEFENSE_GUARD_MODEL": ""})
+    err = run.stderr
+    check("the published entrypoint starts with NO environment set", run.returncode, 0)
+    check("it pulls the stock policy named in system.json",
+          "STUB_POLICY=Qwen/Qwen3-1.7B" in err, True)
+    check("it uses the guard shipped beside it",
+          f"STUB_GUARD={pub / 'system' / 'guard_model'}" in err, True)
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="hf_roundtrip_") as d:
         tmp = Path(d)
@@ -287,6 +471,9 @@ def main() -> None:
         test_pull_writes(tmp)
         test_escape_is_refused(tmp)
         test_published_system_is_complete(tmp)
+        test_published_system_starts(tmp)
+        test_guard_only_system(tmp)
+        test_pull_links_the_weights(tmp)
     test_repo_id_forms()
     test_cleaning_a_published_repo_spares_the_system()
     print()

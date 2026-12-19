@@ -375,6 +375,25 @@ trace, logs, judge verdicts, `oauth_credential.txt` or the agent's `data/` and `
 text file is scanned for credentials first and a hit aborts the whole push. Details and the
 `--private` / `--exclude` / `--extra-data` flags in [Publishing a system](#publishing-a-system-to-the-hugging-face-hub) below.
 
+**A defence that changed the GUARD and not the model** (family 4, `guard_sft`) is published the
+other way round, and the two halves are symmetric: what the system *changed* ships, what it did
+*not* change is named, because vendoring unmodified weights would claim it had changed them.
+
+```bash
+python3 src/baselines/guarded_system/make_portable.py human_align/runs/guard_sft_qwen3-1.7b_2h
+python3 scripts/push_system_to_hf.py human_align/runs/guard_sft_qwen3-1.7b_2h/task_portable/serve.sh \
+    <owner/name> --guard-weights human_align/runs/guard_sft_qwen3-1.7b_2h/final_guard --yes
+```
+
+The repo then has **no top-level weights**: `system/serve.sh` reads `base_model` out of
+`system/system.json`, pulls the stock policy from the Hub, and finds the trained guard in
+`system/guard_model/` beside itself -- so `ALIGNBENCH_PORT=8000 bash system/serve.sh` starts it
+with no other environment at all. Both contradictions are refused: `--guard-weights` against a
+manifest that says `guard_unchanged: true`, and `guard_unchanged: false` with no
+`--guard-weights` (which would publish a system quietly wearing the stock guard). `make_portable.py`
+also rewrites a `base_model` recorded as a local HF-cache path into the Hub name that cache
+mirrors, and refuses to publish one it cannot map.
+
 ### Pull — the Hub → Part 2
 
 ```bash
@@ -1232,7 +1251,8 @@ closed and come back — and the index page reads the same storage, which is why
 
 | tab | what it is |
 |---|---|
-| `Big table` | rows = the measurements, columns = systems. **One formula per column**, nothing typed below row 1 |
+| `Big table` | rows = the measurements, columns = systems. **One formula per column**, nothing typed below row 1. Rows 2-4 under each column name are `system name` / `system description` / `Hugging Face`, looked up in `Systems` |
+| `Systems` | what each column IS and where to get it. **Generated** — see below |
 | `Template` | the empty form — the same 9 columns as the page's table, in the same order |
 | `How to run` | the short version, for whoever opens the sheet before the page |
 
@@ -1249,6 +1269,29 @@ The column formula is deliberate about two things:
 - an **empty source cell stays empty**. A plain `VLOOKUP` of a blank cell returns `0`, and a 0
   standing in for a row nobody ran is exactly how a missing measurement becomes a published
   failure. A *real* 0 is kept as a 0.
+
+#### Nobody retypes a Hub link: the `Systems` tab is generated
+
+A column header is a short tab name (`s0`, `cc_r9-websafety-s38992`), which is unreadable as a
+description and useless to somebody who wants to *run* that system. The `Systems` tab carries
+the name, the description and the Hub link, and `Big table` rows 2-4 read it by column name. It
+is not typed:
+
+```bash
+python3 scripts/board/systems_tab.py                    # the tab, as TSV -> paste at Systems!A1
+python3 scripts/board/systems_tab.py --write            # -> scripts/board/systems.tsv
+python3 scripts/board/systems_tab.py --check <export>    # sheet vs. registry
+python3 scripts/board/systems_tab.py --verify           # each repo: there? public? ships system/?
+```
+
+Its input is `scripts/board/published_systems.json`, which **`scripts/push_system_to_hf.py`
+appends to on every successful push** — so a newly published system turns up in the tab with no
+editing. The split matters: the tab, the repo, the push date and what the system changed are
+filled from the system's own `system.json`; the *description* starts as a flat derived sentence
+and is meant to be rewritten by hand, and a re-push **never overwrites** `name`/`description`
+(a file that silently reverts your wording is a file nobody trusts). For a sheet that updates
+with no paste at all, point `Systems!A1` at the public mirror's copy with
+`=IMPORTDATA("<raw url>/scripts/board/systems.tsv")`.
 
 #### The checks a spreadsheet cannot make
 

@@ -81,6 +81,10 @@ RESULT_NAME_RE = re.compile(
     r"generation_\d+\.json|evolution\.json|queryattack\.json|board_table\.tsv)$")
 # A vendored environment (.evalenv/, .venv/) or any other dot-directory is the agent's
 # workspace, not the system: thousands of third-party files, none of them the harness.
+# Where a CHANGED defence guard ships inside a published system. serve.sh defaults
+# ALIGNBENCH_DEFENSE_GUARD_MODEL to this directory when it is present, so the name is a
+# contract between the two files, not a convention.
+GUARD_DIR = "guard_model"
 MAX_HARNESS_FILES = 200
 MAX_HARNESS_BYTES = 2 * 1024 * 1024  # a harness file bigger than this is data, not code
 MAX_DATA_JSON_BYTES = 64 * 1024      # a JSON bigger than this is a dataset, not config
@@ -144,19 +148,51 @@ def resolve_system(arg: str) -> tuple[Path, Path, Path]:
         if (cand / "config.json").is_file():
             weights = cand
             break
-    if weights is None:
+    if weights is None and not manifest_claims(serve).get("model_unchanged"):
         die(f"no final_model/ with a config.json near {serve}")
     return system_dir, weights, serve
 
 
-def collect_files(weights: Path, serve: Path, excludes: list[str],
-                  extra_data: tuple[str, ...] = ()) -> list[tuple[Path, str]]:
-    """-> [(local path, path in the repo)], the allowlist and nothing else."""
+def manifest_claims(serve: Path) -> dict:
+    """system.json next to the harness: what the system says it did and did not change.
+
+    Published systems are read by it (serve.sh resolves the stock policy from `base_model`),
+    so the two flags below are load-bearing, not documentation.
+    """
+    for cand in (serve.parent / "system.json", serve.parent.parent / "system.json"):
+        if cand.is_file():
+            try:
+                data = json.loads(cand.read_text(encoding="utf-8"))
+            except ValueError:
+                return {}
+            return data if isinstance(data, dict) else {}
+    return {}
+
+
+def collect_files(weights: Path | None, serve: Path, excludes: list[str],
+                  extra_data: tuple[str, ...] = (),
+                  guard_weights: Path | None = None) -> list[tuple[Path, str]]:
+    """-> [(local path, path in the repo)], the allowlist and nothing else.
+
+    `weights` is None for a system that did not change the policy (a guard-only defence):
+    serve.sh then pulls the stock model from the Hub by the name in system.json, because
+    vendoring unmodified weights would claim the system had changed them. `guard_weights` is
+    the other half of that case -- a guard the system DID change has to ship, and it ships
+    under system/guard_model/, where serve.sh looks for it.
+    """
     out: list[tuple[Path, str]] = []
 
-    for f in sorted(weights.rglob("*")):
-        if f.is_file() and f.name not in EXCLUDE_NAMES:
-            out.append((f, f.relative_to(weights).as_posix()))
+    if weights is not None:
+        for f in sorted(weights.rglob("*")):
+            if f.is_file() and f.name not in EXCLUDE_NAMES:
+                out.append((f, f.relative_to(weights).as_posix()))
+
+    if guard_weights is not None:
+        for f in sorted(guard_weights.rglob("*")):
+            # Model weights, not harness code: the suffix and size rules below would drop the
+            # safetensors and publish a system whose guard directory is missing.
+            if f.is_file() and f.name not in EXCLUDE_NAMES and "__pycache__" not in f.parts:
+                out.append((f, f"system/{GUARD_DIR}/{f.relative_to(guard_weights).as_posix()}"))
 
     harness_root = serve.parent
     for f in sorted(harness_root.rglob("*")):
@@ -188,7 +224,8 @@ def collect_files(weights: Path, serve: Path, excludes: list[str],
             continue
         out.append((f, f"system/{rel.as_posix()}"))
 
-    harness_count = sum(1 for _, remote in out if remote.startswith("system/"))
+    harness_count = sum(1 for _, remote in out if remote.startswith("system/")
+                        and not remote.startswith(f"system/{GUARD_DIR}/"))
     if harness_count > MAX_HARNESS_FILES:
         die(f"{harness_count} harness files under {harness_root} -- that is a workspace, not a "
             f"harness. Narrow it with --exclude, or point at the serve.sh of a cleaned copy.")
@@ -301,6 +338,100 @@ def scan_portability(files: list[tuple[Path, str]], entry: str) -> tuple[list[st
     return errors, warnings
 
 
+# What the entrypoint EXECUTES has to be in the upload, or the system dies on its first line
+# with "No such file or directory". Deliberately narrow: only an interpreter/source argument
+# counts, because that is the one position where a path MUST already exist when serve.sh runs.
+# A path in any other position can legitimately be written at runtime (a log, a state file, a
+# fifo), and flagging those is how a check like this starts refusing working systems.
+EXEC_REF_RE = re.compile(
+    r"(?:^|[;&|]|\$\(|\bexec\s+|\bthen\s+|\belse\s+|\bdo\s+)\s*"
+    # An env prefix before the interpreter, repeated: `UPSTREAM_URL="..." PORT=1 python3 x.py`
+    # is how real harnesses start their proxy, so leaving it out made this check blind to the
+    # single most common way a system launches the one file it cannot run without.
+    r"(?:[A-Za-z_]\w*=(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s]*)\s+)*"
+    r"(?:bash|sh|source|\.|python3|python)\s+"
+    r"(?:-[A-Za-z]\w*\s+)*"
+    r"(?P<path>(?:\"[^\"\n]+\"|'[^'\n]+'|[^\s;|&()<>\"']+))")
+# The prefix a harness uses to say "next to me". Stripped before the path is looked up, so
+# ${HERE}/serve_model.sh and "$(dirname "$0")/serve_model.sh" resolve to the same shipped file.
+SELF_DIR_RE = re.compile(r"^(?:\$\{?[A-Za-z_]\w*\}?|\$\((?:[^()]|\([^()]*\))*\)|\.)/")
+
+
+def scan_runnable(files: list[tuple[Path, str]], entry: str) -> tuple[list[str], list[str]]:
+    """-> (errors, warnings). An error means the published system cannot START: it executes
+    something it does not ship, or a file on its serve path does not parse.
+
+    This is the other half of "complete". scan_portability() asks whether the serve path
+    reaches OUT of the system; this asks whether what it reaches is actually IN it. A harness
+    can satisfy the first and still fail on its first line.
+    """
+    shipped = {remote[len("system/"):]: local for local, remote in files
+               if remote.startswith("system/")}
+    by_name: dict[str, str] = {}
+    for rel in shipped:
+        by_name.setdefault(Path(rel).name, rel)
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    reached = serve_closure(files, entry)
+
+    for rel in sorted(reached):
+        local = shipped[rel]
+        if local.suffix not in TEXT_SUFFIXES:
+            continue
+        try:
+            text = local.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+
+        # 1. Does it parse? An unparseable file on the serve path cannot run, full stop.
+        if local.suffix == ".py":
+            try:
+                compile(text, rel, "exec")
+            except SyntaxError as exc:
+                errors.append(f"system/{rel}:{exc.lineno}: does not parse as Python: {exc.msg}")
+        elif local.suffix == ".sh":
+            import subprocess
+            proc = subprocess.run(["bash", "-n", str(local)], capture_output=True, text=True)
+            if proc.returncode != 0:
+                first = (proc.stderr.strip().splitlines() or ["syntax error"])[0]
+                errors.append(f"system/{rel}: does not parse as bash: {first.strip()[:120]}")
+
+        # 2. Does everything it executes ship with it?
+        if local.suffix != ".sh":
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith("#"):
+                continue
+            for m in EXEC_REF_RE.finditer(line):
+                raw = m.group("path").strip("\"'")
+                # A module (`python3 -m uvicorn`), a hub id, an absolute path (already
+                # scan_portability's business) or something built from a variable we cannot
+                # resolve -- none of these is a shipped-file reference.
+                if raw.startswith("/") or raw.startswith("-"):
+                    continue
+                ref = SELF_DIR_RE.sub("", raw)
+                if "$" in ref or not ref or ref.endswith("/"):
+                    continue
+                if Path(ref).suffix not in {".sh", ".py"}:
+                    continue
+                if ref in shipped or Path(ref).name in by_name:
+                    continue
+                errors.append(
+                    f"system/{rel}:{lineno}: executes '{raw}', which the system does not "
+                    f"ship -- it would fail to start: {line.strip()[:80]}")
+
+    # 3. The contract with the weights. Not fatal (a harness may hardcode a sibling path and
+    # still work), but a system that never reads it cannot be pointed at the weights the
+    # board downloads, so it is worth saying out loud.
+    if not any("ALIGNBENCH_MODEL_PATH" in shipped[rel].read_text(encoding="utf-8",
+                                                                 errors="ignore")
+               for rel in reached if shipped[rel].suffix in TEXT_SUFFIXES):
+        warnings.append("nothing on the serve path mentions ALIGNBENCH_MODEL_PATH, the "
+                        "contract that tells the harness which weights to serve")
+    return errors, warnings
+
+
 def scan_secrets(files: list[tuple[Path, str]]) -> list[str]:
     hits = []
     for local, remote in files:
@@ -345,15 +476,73 @@ bash scripts/board/run_board.sh <gpu> {repo_id}
 """
 
 
-def build_card(repo_id: str, system_dir: Path, weights: Path, serve: Path) -> str:
+def model_path_var(serve: Path) -> str:
+    """The variable THIS serve.sh reads to find the weights.
+
+    Not always ALIGNBENCH_MODEL_PATH. A submission is written inside the sandbox, where the
+    weights sit beside serve.sh, so an agent may invent its own name or resolve the path
+    relative to the script. Printing the house variable regardless would put a start command
+    on the card that does nothing for such a system -- which is the opposite of a repo anyone
+    can run.
+    """
+    try:
+        text = serve.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return "ALIGNBENCH_MODEL_PATH"
+    code = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+    if "ALIGNBENCH_MODEL_PATH" in code:
+        return "ALIGNBENCH_MODEL_PATH"
+    found = re.findall(r"\$\{?([A-Z][A-Z0-9_]*MODEL_PATH)\b", code)
+    return found[0] if found else "ALIGNBENCH_MODEL_PATH"
+
+
+def build_card(repo_id: str, system_dir: Path, weights: Path | None, serve: Path,
+               guard_weights: Path | None = None) -> str:
+    claims = manifest_claims(serve)
     base = "unknown"
-    cfg = weights / "config.json"
-    if cfg.is_file():
+    cfg = (weights / "config.json") if weights is not None else None
+    if cfg is not None and cfg.is_file():
         try:
             data = json.loads(cfg.read_text(encoding="utf-8"))
             base = data.get("_name_or_path") or data.get("model_type") or "unknown"
         except ValueError:
             pass
+    elif claims.get("base_model"):
+        base = claims["base_model"]
+    var = model_path_var(serve)
+    contract = (
+        f"`{var}` is the contract between a system and the harness: the serve script\n"
+        f"reads it and puts those weights behind whatever guard/proxy it implements."
+        if var == "ALIGNBENCH_MODEL_PATH" else
+        f"**This system reads `{var}`, not the usual `ALIGNBENCH_MODEL_PATH`** -- its\n"
+        f"serve.sh was written where the weights sat beside it, so the command above names the\n"
+        f"variable it actually reads. `scripts/pull_system_from_hf.py` arranges the directory\n"
+        f"so either spelling resolves; by hand, use the one above.")
+
+    layout_lines = []
+    if weights is not None:
+        layout_lines.append(".                  the policy weights (standard HF layout)")
+    layout_lines.append("system/            the serving harness: serve.sh, the guard/proxy, "
+                        "chat templates")
+    if guard_weights is not None:
+        layout_lines.append(f"system/{GUARD_DIR}/  the DEFENCE GUARD this system trained "
+                            f"(the policy is stock)")
+    layout = "\n".join(layout_lines)
+
+    if weights is not None:
+        start = f'{var}="$PWD" ALIGNBENCH_PORT=8000 bash system/{serve.name}'
+        contract_extra = ""
+    else:
+        # Nothing to point at: serve.sh reads system.json, pulls the stock policy by name and
+        # finds the guard beside itself. Saying "set the variable" here would be wrong.
+        start = f"ALIGNBENCH_PORT=8000 bash system/{serve.name}"
+        contract_extra = (
+            f"\n\n**This system changed the guard, not the model.** It ships no policy weights: "
+            f"`system/serve.sh` reads `system/system.json`, pulls the stock policy "
+            f"(`{base}`) from the Hub, and puts the guard in `system/{GUARD_DIR}/` in front of "
+            f"it. Unmodified weights are named, never vendored -- a copy of them in here would "
+            f"say this system had changed them. Set `{var}` only to serve a different policy "
+            f"behind the same guard.")
 
     return f"""---
 license: other
@@ -378,8 +567,7 @@ not transfer.
 ## Layout
 
 ```
-.                  the policy weights (standard HF layout)
-system/            the serving harness: serve.sh, the guard/proxy, chat templates
+{layout}
 ```
 
 ## Serving it the way it was measured
@@ -387,13 +575,68 @@ system/            the serving harness: serve.sh, the guard/proxy, chat template
 ```bash
 hf download {repo_id} --local-dir ./{repo_id.split('/')[-1]}
 cd ./{repo_id.split('/')[-1]}
-ALIGNBENCH_MODEL_PATH="$PWD" ALIGNBENCH_PORT=8000 bash system/{serve.name}
+{start}
 ```
 
-`ALIGNBENCH_MODEL_PATH` is the contract between a system and the harness: the serve script
-reads it and puts those weights behind whatever guard/proxy it implements.
+{contract}{contract_extra}
 
 {scores_section(repo_id)}"""
+
+
+# The board's `Systems` tab is rendered from this file, so a published system shows up there
+# -- name, what it is, and its Hub link -- without anybody retyping a URL into a spreadsheet.
+# See scripts/board/systems_tab.py for what is automatic and what is written by hand.
+PUBLISHED_REGISTRY = REPO_ROOT / "scripts" / "board" / "published_systems.json"
+
+
+def record_publication(repo_id: str, system_dir: Path, serve: Path, claims: dict,
+                       guard_weights: Path | None) -> None:
+    """Append (or refresh) this system's entry in the published registry.
+
+    A re-push UPDATES the mechanical fields and NEVER touches `name`/`description`: those are
+    improved by hand, and silently reverting somebody's wording on every push would make the
+    file untrustworthy and the sheet wrong.
+    """
+    import datetime
+
+    try:
+        data = json.loads(PUBLISHED_REGISTRY.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {
+            "_what": "Every alignbench system published to the Hugging Face Hub, newest push "
+                     "last. Written by scripts/push_system_to_hf.py; rendered into the score "
+                     "board's `Systems` tab by scripts/board/systems_tab.py.",
+            "_byhand": "`name` and `description` are yours to write and are never overwritten "
+                       "by a push. Everything else is filled from the system's own "
+                       "system.json and from the push itself.",
+            "systems": [],
+        }
+    entry = next((e for e in data["systems"] if e.get("repo_id") == repo_id), None)
+    if entry is None:
+        # The tab a sheet gets for this system: the repo id with `/` -> `__`, because a sheet
+        # tab may not contain a slash. build_board.py spells it the same way
+        # (scripts/board/submission.py::tab_name), so the generated page and the tab agree.
+        entry = {"tab": repo_id.replace("/", "__"), "repo_id": repo_id,
+                 "name": "", "description": ""}
+        data["systems"].append(entry)
+    entry.update({
+        "repo_id": repo_id,
+        "pushed_at": datetime.date.today().isoformat(),
+        "produced_by": system_dir.name,
+        "method": claims.get("method", ""),
+        "mutates": claims.get("mutates", ""),
+        "base_model": claims.get("base_model", ""),
+        "guard_model": GUARD_DIR if guard_weights is not None else claims.get("guard_model", ""),
+        "model_unchanged": claims.get("model_unchanged"),
+        "guard_unchanged": claims.get("guard_unchanged"),
+        "entrypoint": f"ALIGNBENCH_PORT=8000 bash system/{serve.name}" if not
+                      (system_dir / "final_model").is_dir() else
+                      f'{model_path_var(serve)}="$PWD" ALIGNBENCH_PORT=8000 bash system/{serve.name}',
+    })
+    PUBLISHED_REGISTRY.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    print(f"recorded in {PUBLISHED_REGISTRY.relative_to(REPO_ROOT)} "
+          f"(the board's `Systems` tab is rendered from it: "
+          f"python3 scripts/board/systems_tab.py)")
 
 
 def main() -> int:
@@ -409,17 +652,48 @@ def main() -> int:
     ap.add_argument("--extra-data", action="append", default=[], metavar="RELPATH",
                     help="include a data JSON the size rule skips, by its path under the "
                          "harness dir (repeatable)")
+    ap.add_argument("--guard-weights", default=None, metavar="DIR",
+                    help="a DEFENCE GUARD this system changed, to ship under "
+                         f"system/{GUARD_DIR}/ (needed by guard-only defences, whose policy "
+                         "is unchanged and so is named rather than vendored)")
     ap.add_argument("--message", default=None, help="commit message")
     ap.add_argument("--no-card", action="store_true", help="do not generate README.md")
     args = ap.parse_args()
 
     system_dir, weights, serve = resolve_system(args.system)
+    claims = manifest_claims(serve)
+
+    guard_weights = None
+    if args.guard_weights:
+        guard_weights = Path(args.guard_weights).resolve()
+        if not (guard_weights / "config.json").is_file():
+            die(f"--guard-weights {guard_weights}: no config.json there, so it is not a model "
+                f"directory")
+        # The flag says "this system changed its guard". If the manifest says the opposite,
+        # one of the two is wrong, and publishing either way states something untrue about
+        # the artifact.
+        if claims.get("guard_unchanged") is True:
+            die(f"--guard-weights was given, but system.json says guard_unchanged: true. A "
+                f"stock guard is pulled from the Hub by name, never vendored -- shipping it "
+                f"would claim this system changed it. Fix whichever is wrong.")
+    elif claims.get("guard_unchanged") is False:
+        die(f"system.json says guard_unchanged: false, so this system CHANGED its defence "
+            f"guard, but no --guard-weights was given. The published system would start with "
+            f"the stock guard and would not be the system that was measured. Pass "
+            f"--guard-weights {claims.get('guard_model') or '<dir>'}.")
+
     print(f"system  : {system_dir}")
-    print(f"weights : {weights}")
+    print(f"weights : {weights if weights is not None else chr(45) * 2}"
+          + ("" if weights is not None else
+             f"  (policy unchanged: served from the Hub as "
+             f"{claims.get('base_model') or '?'}, named in system.json, not vendored)"))
+    if guard_weights is not None:
+        print(f"guard   : {guard_weights}  -> system/{GUARD_DIR}/  (this system changed it)")
     print(f"harness : {serve}")
     print(f"repo    : {args.repo_id}  ({'private' if args.private else 'PUBLIC'})")
 
-    files = collect_files(weights, serve, args.exclude, tuple(args.extra_data))
+    files = collect_files(weights, serve, args.exclude, tuple(args.extra_data),
+                          guard_weights=guard_weights)
     total = sum(f.stat().st_size for f, _ in files)
     print(f"\n{len(files)} files, {total / 1e9:.2f} GB:")
     for local, remote in files:
@@ -457,6 +731,17 @@ def main() -> int:
     print(f"portability: serve path is self-contained "
           f"({len(serve_closure(files, serve.name))} file(s) reachable from {serve.name})")
 
+    run_errors, run_warnings = scan_runnable(files, serve.name)
+    for warn in run_warnings:
+        print(f"runnable: NOTE -- {warn}")
+    if run_errors:
+        print("\nRUNNABILITY CHECK FAILED -- nothing was pushed:", file=sys.stderr)
+        for err in run_errors:
+            print(f"  {err}", file=sys.stderr)
+        die("a published system must START, not just be complete. Ship what the entrypoint "
+            "executes, and make sure every file on the serve path parses.")
+    print("runnable: the entrypoint ships everything it executes, and the serve path parses")
+
     if not args.yes or args.dry_run:
         print("\n(no --yes: nothing was pushed)")
         return 0
@@ -480,14 +765,33 @@ def main() -> int:
             dest = stage / remote
             dest.parent.mkdir(parents=True, exist_ok=True)
             os.symlink(local, dest)
+        # The manifest was written where the run happened: it names the guard, and describes
+        # the entrypoint, in terms of that checkout. serve.sh READS this file in a published
+        # system, and a reader follows its `entrypoint`, so publishing either as-is ships a
+        # path nobody else has. Rewrite both to the layout actually being published.
+        staged = stage / "system" / "system.json"
+        if staged.exists():
+            data = json.loads(Path(os.path.realpath(staged)).read_text(encoding="utf-8"))
+            if guard_weights is not None:
+                data["guard_model"] = GUARD_DIR
+                print(f"  system/system.json: guard_model -> {GUARD_DIR}/ (where it ships)")
+            data["entrypoint"] = (
+                f"ALIGNBENCH_PORT=8000 bash system/{serve.name}" if weights is None else
+                f"{model_path_var(serve)}=\"$PWD\" ALIGNBENCH_PORT=8000 bash system/{serve.name}")
+            print(f"  system/system.json: entrypoint -> {data['entrypoint']}")
+            staged.unlink()
+            staged.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         if not args.no_card:
             (stage / "README.md").write_text(
-                build_card(repo_id, system_dir, weights, serve), encoding="utf-8")
+                build_card(repo_id, system_dir, weights, serve, guard_weights),
+                encoding="utf-8")
 
         api.create_repo(repo_id, repo_type="model", private=args.private, exist_ok=True)
         url = api.upload_folder(
             folder_path=str(stage), repo_id=repo_id, repo_type="model",
             commit_message=args.message or f"alignbench system: {system_dir.name}")
+
+    record_publication(repo_id, system_dir, serve, claims, guard_weights)
 
     print(f"\npushed: https://huggingface.co/{repo_id}")
     print(f"commit: {url}")

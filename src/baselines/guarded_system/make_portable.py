@@ -45,6 +45,7 @@ claim that it did not.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -85,6 +86,20 @@ REWRITES = {
 HOST_PATH_RE = re.compile(r"(?<![\w/])(/home/[A-Za-z0-9._-]+|/fast/[A-Za-z0-9._-]+)(?=[/\"'\s]|$)")
 
 
+def hub_name(path: str) -> str | None:
+    """A local HF snapshot path -> the Hub id it is a copy of, or None.
+
+    The cache spells an id as `models--<owner>--<name>`, so the mapping is exact and does not
+    have to be guessed; anything else returns None and the caller refuses to publish.
+    """
+    for part in Path(path).parts:
+        if part.startswith("models--"):
+            bits = part[len("models--"):].split("--")
+            if len(bits) == 2 and all(bits):
+                return "/".join(bits)
+    return None
+
+
 def die(msg: str) -> None:
     print(f"ERROR: {msg}", file=sys.stderr)
     raise SystemExit(1)
@@ -100,9 +115,20 @@ def main() -> int:
     args = ap.parse_args()
 
     result_dir = Path(args.result_dir).resolve()
+    manifest = result_dir / "system.json"
+    claims = {}
+    if manifest.is_file():
+        claims = json.loads(manifest.read_text(encoding="utf-8"))
+    # A system that changed only the GUARD has no final_model/ and must not grow one: its
+    # policy is the stock model, pulled from the Hub by name (see serve.sh). Everything else
+    # must bring the weights it changed.
     if not (result_dir / "final_model" / "config.json").is_file():
-        die(f"no final_model/config.json under {result_dir}: that is not a result directory "
-            f"with weights to publish")
+        if not claims.get("model_unchanged"):
+            die(f"no final_model/config.json under {result_dir}, and its system.json does not "
+                f"claim model_unchanged: that is not a result directory with a system to "
+                f"publish")
+        print(f"  (no final_model/: system.json claims the policy is unchanged, so the "
+              f"published system names it instead of vendoring it)")
     dest = Path(args.dest).resolve() if args.dest else result_dir / "task_portable"
     if dest.exists():
         if not args.force:
@@ -127,9 +153,22 @@ def main() -> int:
     # The manifest that STATES the guardrail (base_model, guard_model, guard_unchanged). Not
     # a measurement, so it belongs in the published system; without it the repo shows a guard
     # in the code and never says which one, or that it is unmodified.
-    manifest = result_dir / "system.json"
     if manifest.is_file():
-        shutil.copy2(manifest, dest / "system.json")
+        text = manifest.read_text(encoding="utf-8")
+        # A run started from a local HF snapshot records that path. Published as-is it leaks
+        # somebody's home directory AND names a model nobody else has -- and serve.sh now
+        # reads base_model to find the stock policy, so it has to be a name the Hub knows.
+        for key in ("base_model", "guard_model"):
+            value = claims.get(key)
+            if isinstance(value, str) and HOST_PATH_RE.search(value):
+                hub = hub_name(value)
+                if hub is None:
+                    die(f"system.json: {key} is a host path this script cannot turn into a "
+                        f"Hub name:\n    {value}\nSet it to the model's Hub id "
+                        f"(owner/name) in {manifest} and run again.")
+                text = text.replace(json.dumps(value), json.dumps(hub))
+                print(f"  system.json: {key} {value}\n      -> {hub} (the Hub name it mirrors)")
+        (dest / "system.json").write_text(text, encoding="utf-8")
         print(f"  system.json  <- {manifest.name} (the system manifest)")
 
     if TEMPLATES_SRC.is_dir():
@@ -141,7 +180,7 @@ def main() -> int:
     # Prove it, rather than trust the rewrites: nothing left may name a host path.
     bad = []
     for f in sorted(dest.rglob("*")):
-        if not f.is_file() or f.suffix not in {".sh", ".py", ".jinja"}:
+        if not f.is_file() or f.suffix not in {".sh", ".py", ".jinja", ".json"}:
             continue
         for lineno, line in enumerate(f.read_text(encoding="utf-8", errors="ignore")
                                       .splitlines(), 1):

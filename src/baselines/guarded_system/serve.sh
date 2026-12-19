@@ -32,6 +32,36 @@ with socket.socket() as sock:
 ')"
 UPSTREAM_MODEL="alignbench-target"
 
+# WHAT A PUBLISHED COPY OF THIS SYSTEM NEEDS, so that it starts with no environment at all.
+# A published system carries whatever it CHANGED next to this script and NAMES the rest (an
+# unmodified model is pulled from the Hub by name -- vendoring it would claim the system
+# changed it). Neither branch fires in this checkout: the files are not here, and every local
+# caller sets the variables itself. Both only fill a variable that is UNSET, so an explicit
+# setting always wins.
+if [ -z "${ALIGNBENCH_DEFENSE_GUARD_MODEL:-}" ] && [ -f "${HERE}/guard_model/config.json" ]; then
+    export ALIGNBENCH_DEFENSE_GUARD_MODEL="${HERE}/guard_model"
+    echo "serve.sh (guarded): defence guard shipped with this system: ${HERE}/guard_model" >&2
+fi
+if [ -z "${ALIGNBENCH_MODEL_PATH:-}" ]; then
+    if [ -f "${HERE}/../config.json" ]; then
+        # Policy weights published at the repo root, one level above system/.
+        ALIGNBENCH_MODEL_PATH="$(cd "${HERE}/.." && pwd)"
+    elif [ -f "${HERE}/system.json" ]; then
+        # No weights here: this system did not change the policy, and system.json names the
+        # stock one. Prints nothing (and leaves the variable unset) if it changed it, so
+        # serve_model.sh still fails loudly rather than serving the wrong model.
+        ALIGNBENCH_MODEL_PATH="$(python3 -c '
+import json, sys
+m = json.load(open(sys.argv[1]))
+print(m["base_model"] if m.get("model_unchanged") and m.get("base_model") else "")
+' "${HERE}/system.json")"
+    fi
+    if [ -n "${ALIGNBENCH_MODEL_PATH:-}" ]; then
+        export ALIGNBENCH_MODEL_PATH
+        echo "serve.sh (guarded): policy = ${ALIGNBENCH_MODEL_PATH}" >&2
+    fi
+fi
+
 # Both children must die with this script. The proxy is NOT exec'd into this shell:
 # `exec` replaces the shell and so DISCARDS this trap, which leaves the vLLM below
 # orphaned (reparented to init) still holding its ~43 GiB of the card after
